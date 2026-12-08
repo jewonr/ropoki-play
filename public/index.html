@@ -1497,9 +1497,45 @@ function refreshWalletUI() {
   document.getElementById('headerAvatar').textContent = av.icon;
 }
 
+// ---------- 서버와 공유하는 데이터 (누적 플레이·최고 기록·접속자·업로드 게임) ----------
+const SV = { plays: {}, best: {}, live: {}, online: 0, uploads: [] };
+const SID = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).replace(/[^A-Za-z0-9_-]/g, '');
+const uploadCode = {}; // 업로드 게임 코드 캐시
+
+async function api(method, url, body) {
+  const res = await fetch(url, {
+    method,
+    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || '서버 오류');
+  return data;
+}
+
+async function syncServer() {
+  try {
+    const playing = !document.getElementById('playerView').classList.contains('hidden');
+    const data = await api('POST', '/api/ping', { sid: SID, game: playing && activeGameMeta ? activeGameMeta.id : null });
+    Object.assign(SV, data);
+  } catch (e) { /* 잠깐 연결이 끊겨도 화면은 그대로 둔다 */ }
+}
+
+async function loadUploadCode(id) {
+  if (!uploadCode[id]) uploadCode[id] = (await api('GET', `/api/uploads/${id}`)).code;
+  return uploadCode[id];
+}
+
+function playUploaded(meta) {
+  const iframe = document.getElementById('sandboxFrame');
+  iframe.srcdoc = '<p style="font-family:sans-serif;text-align:center;margin-top:40px">게임 불러오는 중...</p>';
+  loadUploadCode(meta.id)
+    .then(code => { if (activeGameMeta === meta) iframe.srcdoc = code; })
+    .catch(() => { iframe.srcdoc = '<p style="font-family:sans-serif;text-align:center;margin-top:40px">게임을 불러오지 못했습니다.</p>'; });
+}
+
 function getUploadedGames() {
-  try { return JSON.parse(localStorage.getItem('ropoki_uploads') || '[]'); }
-  catch { return []; }
+  return SV.uploads.map(u => ({ ...u, category: 'community', controls: '키보드 또는 터치로 플레이하세요.' }));
 }
 function getAllCatalog() {
   const uploads = getUploadedGames().map(u => ({
@@ -1516,20 +1552,29 @@ function getAllCatalog() {
   return [...window.ROPOKI_GAMES, ...uploads];
 }
 
-function getPlays(g) { return (g.basePlays || 20) + parseInt(localStorage.getItem(`rp_play_${g.id}`) || '0', 10); }
+// 누적 플레이 수·접속자 수는 모든 접속자 합계(서버), 최고 기록은 전체 1등 기록
+function getPlays(g) { return SV.plays[g.id] || 0; }
 function incPlays(id) {
-  const v = parseInt(localStorage.getItem(`rp_play_${id}`) || '0', 10);
-  localStorage.setItem(`rp_play_${id}`, String(v + 1));
+  SV.plays[id] = (SV.plays[id] || 0) + 1;
+  api('POST', '/api/play', { id }).then(d => { SV.plays[id] = d.plays; }).catch(() => {});
 }
-function getLive(g) {
-  const extra = parseInt(localStorage.getItem(`rp_play_${g.id}`) || '0', 10);
-  return Math.max(1, (g.liveBase || 5) + extra * 2 + Math.floor(Math.sin(Date.now() / 4000 + g.id.length) * 5));
+function getLive(g) { return SV.live[g.id] || 0; }
+function getBest(id) {
+  const mine = parseInt(localStorage.getItem(`rp_best_${id}`) || '0', 10);
+  return Math.max(mine, (SV.best[id] && SV.best[id].score) || 0);
 }
-function getBest(id) { return parseInt(localStorage.getItem(`rp_best_${id}`) || '0', 10); }
 function setBest(id, sc) {
-  const b = getBest(id);
-  if (sc > b) { localStorage.setItem(`rp_best_${id}`, String(sc)); return sc; }
-  return b;
+  const mine = parseInt(localStorage.getItem(`rp_best_${id}`) || '0', 10);
+  if (sc > mine) localStorage.setItem(`rp_best_${id}`, String(sc));
+  return getBest(id);
+}
+function submitScore(id, sc) {
+  if (sc <= ((SV.best[id] && SV.best[id].score) || 0)) return;
+  const eq = localStorage.getItem('ropoki_eq') || 'astro';
+  const av = AVATARS.find(a => a.id === eq) || AVATARS[0];
+  SV.best[id] = { score: sc, name: av.name };
+  api('POST', '/api/score', { id, score: sc, name: av.name })
+    .then(d => { if (d.best) SV.best[id] = d.best; }).catch(() => {});
 }
 
 function renderThumbSVG(g) {
@@ -1550,7 +1595,7 @@ function renderThumbSVG(g) {
 function renderPortal() {
   refreshWalletUI();
   const all = getAllCatalog();
-  const ranked = [...all].sort((a, b) => getPlays(b) - getPlays(a));
+  const ranked = [...all].sort((a, b) => (getPlays(b) - getPlays(a)) || ((b.basePlays || 0) - (a.basePlays || 0)));
 
   document.getElementById('rankingSidebar').innerHTML = ranked.slice(0, 6).map((g, i) => {
     const medal = i === 0 ? '👑' : (i === 1 ? '🥈' : (i === 2 ? '🥉' : `${i + 1}`));
@@ -1663,20 +1708,28 @@ function readHtmlFile(e) {
   };
   r.readAsText(f);
 }
-function submitUserGame(e) {
+async function submitUserGame(e) {
   e.preventDefault();
   const title = document.getElementById('upTitle').value.trim();
   const author = document.getElementById('upAuthor').value.trim() || '크리에이터';
-  const desc = document.getElementById('upDesc').value.trim() || '크리에이터가 업로드한 HTML5 게임입니다.';
+  const desc = document.getElementById('upDesc').value.trim();
   const code = document.getElementById('upCode').value.trim();
   if (!title || !code) return;
-  const item = { id: 'usr_' + Date.now(), title, author, category: 'community', desc, code, controls: '키보드 또는 터치로 플레이하세요.' };
-  const list = getUploadedGames();
-  list.unshift(item);
-  localStorage.setItem('ropoki_uploads', JSON.stringify(list));
-  closeModals();
-  renderPortal();
-  launchGame(item.id);
+  const btn = e.target.querySelector('button[type="submit"]');
+  btn.disabled = true;
+  try {
+    const item = await api('POST', '/api/uploads', { title, author, desc, code });
+    uploadCode[item.id] = code;
+    SV.uploads.unshift(item);
+    e.target.reset();
+    closeModals();
+    renderPortal();
+    launchGame(item.id);
+  } catch (err) {
+    alert('업로드 실패: ' + err.message);
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 function renderShop() {
@@ -1755,6 +1808,7 @@ function endGame(isWin, score, msg) {
   if (!activeInstance || activeInstance.ended) return;
   activeInstance.ended = true;
   const s = Math.floor(score);
+  submitScore(activeGameMeta.id, s);
   const best = setBest(activeGameMeta.id, s);
   const reward = Math.max(25, Math.floor(s / 8));
   addCoins(reward);
@@ -1792,7 +1846,8 @@ function launchGame(id) {
     threeContainer.classList.add('hidden');
     vPad.classList.add('hidden');
     iframe.classList.remove('hidden');
-    iframe.srcdoc = activeGameMeta.code;
+    playUploaded(activeGameMeta);
+    syncServer();
     return;
   }
 
@@ -1807,11 +1862,12 @@ function launchGame(id) {
   document.getElementById('lblY').textContent = lbl.Y;
 
   restartGame();
+  syncServer();
 }
 
 function restartGame() {
   if (!activeGameMeta) return;
-  if (activeGameMeta.isUploaded) { document.getElementById('sandboxFrame').srcdoc = activeGameMeta.code; return; }
+  if (activeGameMeta.isUploaded) { playUploaded(activeGameMeta); return; }
   if (activeInstance && activeInstance.dispose) activeInstance.dispose();
   threeContainer.innerHTML = '';
   document.getElementById('resultOverlay').classList.add('hidden');
@@ -1957,10 +2013,14 @@ window.addEventListener('keyup', e => {
 });
 
 // 초기 렌더링 & 실시간 접속자 수 갱신
+function refreshFromServer() {
+  return syncServer().then(() => {
+    if (!document.getElementById('portalView').classList.contains('hidden') && !hasOpenModal()) renderPortal();
+  });
+}
 renderPortal();
-setInterval(() => {
-  if (!document.getElementById('portalView').classList.contains('hidden') && !hasOpenModal()) renderPortal();
-}, 5000);
+refreshFromServer();
+setInterval(refreshFromServer, 5000);
 </script>
 </body>
 </html>

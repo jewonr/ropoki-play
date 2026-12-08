@@ -1,7 +1,9 @@
 services:
   - type: web
     name: ropoki-play
-    runtime: static
-    buildCommand: echo "no build"
-    staticPublishPath: .
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /
     autoDeploy: true
