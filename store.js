@@ -62,7 +62,9 @@ const SCHEMA = `
 
 async function openPg(url) {
   const { default: pg } = await import('pg');
-  const pool = new pg.Pool({ connectionString: url, max: 3, idleTimeoutMillis: 10_000 });
+  // pg는 sslmode=require를 어차피 verify-full(인증서까지 확인)로 다룬다. 같은 뜻으로 적어 경고를 없앤다.
+  const connectionString = url.replace(/([?&]sslmode=)(prefer|require|verify-ca)\b/, '$1verify-full');
+  const pool = new pg.Pool({ connectionString, max: 3, idleTimeoutMillis: 10_000 });
   // Neon은 쉬는 동안 연결을 끊는다. 끊긴 연결은 버리고 다음 요청 때 새로 연결한다.
   pool.on('error', (e) => console.error('DB 연결 끊김:', e.message));
 
