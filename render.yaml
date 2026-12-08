@@ -7,3 +7,6 @@ services:
     startCommand: node server.js
     healthCheckPath: /
     autoDeploy: true
+    envVars:
+      - key: DATABASE_URL   # Neon 연결 주소(postgresql://...). Render 대시보드에서 입력
+        sync: false

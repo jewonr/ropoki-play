@@ -1,17 +1,18 @@
 // 로포키 플레이 서버: node server.js
 // public/ 화면을 보내 주고, 모든 접속자가 함께 보는 데이터(누적 플레이 수, 최고 기록,
 // 지금 접속 중인 사람 수, 유저가 올린 게임)를 서버가 보관한다.
+// 저장 위치는 store.js가 정한다: DATABASE_URL이 있으면 Postgres, 없으면 data/db.json.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { openStore } from './store.js';
 
 const PORT = Number(process.env.PORT) || 3000;
 const ADMIN_KEY = process.env.ADMIN_KEY || ''; // 설정하면 업로드 게임 삭제 가능
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
-const DATA = path.join(ROOT, 'data', 'db.json');
 
 const GAME_ID = /^[a-z0-9_]{1,40}$/;
 const SID = /^[A-Za-z0-9_-]{8,40}$/;
@@ -32,21 +33,21 @@ const TYPES = {
 
 // ---------- 저장 ----------
 // db: { plays: {게임id: 횟수}, best: {게임id: {score, name}}, uploads: [{id,title,author,desc,code,at}] }
-let db = { plays: {}, best: {}, uploads: [] };
+// 저장된 데이터를 다 읽어 오기 전에는 서버를 열지 않는다(빈 데이터로 덮어쓰지 않도록).
+const store = await openStore(ROOT);
+let db;
 try {
-  const saved = JSON.parse(fs.readFileSync(DATA, 'utf8'));
-  db = { plays: saved.plays || {}, best: saved.best || {}, uploads: saved.uploads || [] };
-} catch { /* 처음 실행 */ }
+  db = await store.load();
+} catch (e) {
+  console.error('저장된 데이터를 불러오지 못해 서버를 멈춥니다:', e.message);
+  process.exit(1);
+}
+console.log(`저장소: ${store.kind} · 업로드 게임 ${db.uploads.length}개`);
 
-let dirty = false;
 function save() {
-  if (!dirty) return;
-  dirty = false;
-  fs.mkdirSync(path.dirname(DATA), { recursive: true });
-  fs.writeFile(DATA, JSON.stringify(db), (err) => { if (err) console.error('저장 실패', err); });
+  return store.flush().catch((e) => console.error('저장 실패(다음에 다시 시도):', e.message));
 }
 setInterval(save, 2000);
-const markDirty = () => { dirty = true; };
 
 // ---------- 실시간 접속자 ----------
 const sessions = new Map(); // sid → { game, t }
@@ -81,7 +82,7 @@ function clean(v, max) {
 const knownKey = (obj, id) => id in obj || Object.keys(obj).length < MAX_GAME_KEYS;
 
 // ---------- API ----------
-function api(method, url, body, req) {
+async function api(method, url, body, req) {
   const p = url.pathname;
 
   if (method === 'POST' && p === '/api/ping') {
@@ -97,7 +98,7 @@ function api(method, url, body, req) {
     const id = body.id;
     if (!GAME_ID.test(id || '') || !knownKey(db.plays, id)) return [400, { error: '잘못된 게임' }];
     db.plays[id] = (db.plays[id] || 0) + 1;
-    markDirty();
+    store.setPlays(id, db.plays[id]);
     return [200, { plays: db.plays[id] }];
   }
 
@@ -110,7 +111,7 @@ function api(method, url, body, req) {
     const cur = db.best[id];
     if ((!cur || score > cur.score) && knownKey(db.best, id)) {
       db.best[id] = { score, name: clean(body.name, 12) || '플레이어' };
-      markDirty();
+      store.setBest(id, db.best[id]);
     }
     return [200, { best: db.best[id] || null }];
   }
@@ -123,10 +124,10 @@ function api(method, url, body, req) {
   if (m && method === 'DELETE') {
     if (!ADMIN_KEY || req.headers['x-admin-key'] !== ADMIN_KEY) return [403, { error: '권한 없음' }];
     const before = db.uploads.length;
+    await store.removeGame(m[1]);
     db.uploads = db.uploads.filter((u) => u.id !== m[1]);
     delete db.plays[m[1]];
     delete db.best[m[1]];
-    markDirty();
     return [200, { deleted: before - db.uploads.length }];
   }
 
@@ -139,8 +140,13 @@ function api(method, url, body, req) {
     if (Buffer.byteLength(code) > MAX_CODE) return [413, { error: '게임 코드는 300KB까지 올릴 수 있어요.' }];
     if (db.uploads.length >= MAX_UPLOADS) return [409, { error: '업로드 공간이 가득 찼어요. 관리자에게 문의해 주세요.' }];
     const item = { id: 'usr_' + crypto.randomBytes(6).toString('hex'), title, author, desc, code, at: Date.now() };
+    try {
+      await store.addUpload(item);
+    } catch (e) {
+      console.error('업로드 저장 실패:', e.message);
+      return [503, { error: '지금 저장할 수 없어요. 잠시 뒤 다시 올려 주세요.' }];
+    }
     db.uploads.unshift(item);
-    markDirty();
     const { code: _, ...meta } = item;
     return [201, meta];
   }
@@ -191,22 +197,21 @@ const server = http.createServer(async (req, res) => {
   }
   try {
     const body = req.method === 'POST' ? await readBody(req) : {};
-    const [status, data] = api(req.method, url, body && typeof body === 'object' ? body : {}, req);
+    const [status, data] = await api(req.method, url, body && typeof body === 'object' ? body : {}, req);
     json(res, status, data);
   } catch (e) {
+    if (!e.status) console.error('API 오류:', req.method, url.pathname, e.message);
     json(res, e.status || 500, { error: e.status === 413 ? '보낸 내용이 너무 커요.' : '서버 오류' });
   }
 });
 
 server.listen(PORT, () => console.log(`로포키 플레이 서버: http://localhost:${PORT}`));
 
-// 서버가 꺼질 때 마지막 내용을 저장
+// 서버가 꺼질 때(재배포·잠들기) 남은 내용을 저장하고 끈다. 저장이 오래 걸려도 5초 뒤엔 끈다.
 for (const sig of ['SIGINT', 'SIGTERM']) {
-  process.on(sig, () => {
-    if (dirty) {
-      fs.mkdirSync(path.dirname(DATA), { recursive: true });
-      fs.writeFileSync(DATA, JSON.stringify(db));
-    }
+  process.on(sig, async () => {
+    setTimeout(() => process.exit(0), 5000).unref();
+    await save();
     process.exit(0);
   });
 }
