@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: ropoki-play
+    runtime: static
+    buildCommand: echo "no build"
+    staticPublishPath: .
+    autoDeploy: true

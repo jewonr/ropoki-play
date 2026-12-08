@@ -1,0 +1,1966 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ROPOKI PLAY - 로포키 플레이 크리에이터 게임 플랫폼</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+    input, textarea, select { user-select: text; -webkit-user-select: text; }
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background: radial-gradient(circle at top left, #e0f2fe 0%, #f8fafc 50%, #e2e8f0 100%);
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+    .font-game { font-family: 'Jua', sans-serif; }
+    .game-card { transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease; }
+    .game-card:hover, .kb-focus {
+      transform: translateY(-5px) scale(1.02);
+      box-shadow: 0 20px 28px -8px rgba(2, 132, 199, 0.35);
+    }
+    .kb-focus { outline: 4px solid #f59e0b !important; outline-offset: 2px; }
+    .v-pad-btn {
+      box-shadow: 0 4px 0 rgba(15, 23, 42, 0.7);
+      transition: transform 0.05s ease, box-shadow 0.05s ease;
+    }
+    .v-pad-btn:active, .v-pad-btn.active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(15, 23, 42, 0.7);
+      filter: brightness(1.2);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    #stageMount canvas { display: block; width: 100% !important; height: 100% !important; touch-action: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== 1. 메인 포털 허브 ==================== -->
+  <div id="portalView" class="flex-1 flex flex-col max-w-7xl w-full mx-auto px-3 sm:px-6 py-4">
+    <!-- 상단 헤더 -->
+    <header class="bg-white/95 backdrop-blur-md rounded-3xl shadow-lg border-2 border-sky-200 p-3.5 sm:p-4 mb-3 flex flex-col lg:flex-row items-center justify-between gap-3">
+      <div class="flex items-center justify-between w-full lg:w-auto gap-3">
+        <div class="flex items-center gap-3 cursor-pointer" onclick="resetFilters()">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-sky-500 via-blue-600 to-indigo-600 flex items-center justify-center shadow-md -rotate-3 shrink-0">
+            <span class="text-white font-game text-xl tracking-wider">ROPOKI</span>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="font-game text-2xl sm:text-3xl text-slate-800 leading-none">로포키 플레이</h1>
+              <span class="bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full">BATCH 1 · 6종</span>
+            </div>
+            <p class="text-xs text-sky-600 font-bold mt-1">3D WebGL & 고퀄리티 아케이드 · 키보드 100% + 모바일 터치</p>
+          </div>
+        </div>
+
+        <!-- 코인 & 아바타 버튼 -->
+        <button onclick="openModal('shopModal')" class="flex items-center gap-2 bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 px-3 py-1.5 rounded-2xl transition shrink-0">
+          <span id="headerAvatar" class="text-2xl">🧑‍🚀</span>
+          <div class="text-left">
+            <div class="text-[10px] text-amber-800 font-black leading-none">로포키 코인</div>
+            <div id="headerCoins" class="font-game text-sm sm:text-base text-amber-600 leading-tight">1,000 C</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- 검색 & 유틸리티 -->
+      <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-end">
+        <div class="relative flex-1 sm:w-52 min-w-[140px]">
+          <input id="searchInput" type="text" placeholder="게임 검색 (/ 키)..."
+            class="w-full pl-9 pr-3 py-2 rounded-2xl bg-slate-100 border-2 border-transparent focus:border-sky-400 focus:bg-white outline-none text-sm font-bold text-slate-700" />
+          <span class="absolute left-3 top-2.5 text-slate-400 text-sm">🔍</span>
+        </div>
+        <button onclick="openModal('uploadModal')" class="bg-emerald-500 hover:bg-emerald-400 text-white font-game text-xs sm:text-sm px-3.5 py-2.5 rounded-2xl shadow transition">
+          ➕ 업로드 (U)
+        </button>
+        <button onclick="openModal('shopModal')" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-game text-xs sm:text-sm px-3.5 py-2.5 rounded-2xl shadow transition">
+          👕 상점 (S)
+        </button>
+        <button onclick="openModal('shareModal')" class="bg-sky-500 hover:bg-sky-400 text-white font-game text-xs sm:text-sm px-3.5 py-2.5 rounded-2xl shadow transition">
+          📱 QR/공유 (Q)
+        </button>
+        <button id="muteBtnPortal" onclick="toggleSound()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold w-10 h-10 rounded-2xl flex items-center justify-center">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- 100% 키보드 전용 조작 가이드 바 -->
+    <div class="bg-slate-900 text-slate-200 rounded-2xl px-4 py-2 mb-3 flex flex-wrap items-center justify-between gap-2 text-xs font-bold shadow">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-amber-400">⌨️ 키보드 전용 모드:</span>
+        <span><kbd class="bg-slate-700 px-1.5 py-0.5 rounded text-white">방향키/WASD</kbd> 이동</span>
+        <span><kbd class="bg-slate-700 px-1.5 py-0.5 rounded text-white">Enter/Space</kbd> 실행</span>
+        <span><kbd class="bg-slate-700 px-1.5 py-0.5 rounded text-white">1~5</kbd> 장르탭</span>
+        <span><kbd class="bg-slate-700 px-1.5 py-0.5 rounded text-white">U</kbd> 업로드</span>
+        <span><kbd class="bg-slate-700 px-1.5 py-0.5 rounded text-white">S</kbd> 상점</span>
+        <span><kbd class="bg-slate-700 px-1.5 py-0.5 rounded text-white">Q</kbd> QR공유</span>
+      </div>
+      <span class="text-emerald-400">● window.ROPOKI_GAMES 모듈 확장 지원</span>
+    </div>
+
+    <!-- 장르 필터 탭 -->
+    <nav id="categoryNav" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-4">
+      <button data-cat="all" class="cat-tab px-4 py-2 rounded-2xl font-game text-xs sm:text-sm whitespace-nowrap bg-sky-500 text-white shadow-md">
+        [1] 🌟 전체 게임
+      </button>
+      <button data-cat="3d-action" class="cat-tab px-4 py-2 rounded-2xl font-game text-xs sm:text-sm whitespace-nowrap bg-white text-slate-700 border border-slate-200">
+        [2] 🔫 3D 슈팅/추격
+      </button>
+      <button data-cat="3d-survival" class="cat-tab px-4 py-2 rounded-2xl font-game text-xs sm:text-sm whitespace-nowrap bg-white text-slate-700 border border-slate-200">
+        [3] 🧱 3D 생존/건축
+      </button>
+      <button data-cat="brawler" class="cat-tab px-4 py-2 rounded-2xl font-game text-xs sm:text-sm whitespace-nowrap bg-white text-slate-700 border border-slate-200">
+        [4] ⚡ 초능력/패링 격투
+      </button>
+      <button data-cat="tycoon" class="cat-tab px-4 py-2 rounded-2xl font-game text-xs sm:text-sm whitespace-nowrap bg-white text-slate-700 border border-slate-200">
+        [5] 🏭 타이쿤/디펜스
+      </button>
+      <button data-cat="community" class="cat-tab px-4 py-2 rounded-2xl font-game text-xs sm:text-sm whitespace-nowrap bg-white text-slate-700 border border-slate-200">
+        [6] 🚀 유저 업로드
+      </button>
+    </nav>
+
+    <!-- 2단 메인 콘텐츠: 좌측 게임 카드 그리드 + 우측 실시간 랭킹 -->
+    <div class="flex flex-col lg:flex-row gap-6 pb-10">
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-game text-xl sm:text-2xl text-slate-800">🎮 추천 3D & 아케이드 게임</h2>
+          <span id="gameCountBadge" class="text-xs font-bold bg-sky-100 text-sky-800 px-3 py-1 rounded-full">6개 게임</span>
+        </div>
+        <main id="gameGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></main>
+      </div>
+
+      <!-- 실시간 접속자 랭킹 사이드바 -->
+      <aside class="w-full lg:w-80 shrink-0 flex flex-col gap-4">
+        <div class="bg-white rounded-3xl shadow-lg border-2 border-amber-200 p-4">
+          <div class="flex items-center justify-between mb-2 pb-2 border-b border-slate-100">
+            <h2 class="font-game text-xl text-slate-800">🔥 실시간 접속 랭킹</h2>
+            <span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> LIVE
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-500 font-bold mb-3">플레이할 때마다 누적 접속 수와 실시간 순위가 갱신됩니다.</p>
+          <div id="rankingSidebar" class="flex flex-col gap-2"></div>
+        </div>
+
+        <div class="bg-gradient-to-br from-indigo-600 to-sky-600 rounded-3xl p-4 text-white shadow-lg">
+          <h3 class="font-game text-lg mb-1">🧩 확장형 게임 슬롯 준비 완료</h3>
+          <p class="text-xs text-sky-100 leading-relaxed mb-3">
+            다음 배치(Batch 2~5) 스크립트를 연결하면 30종 이상으로 자동 확장됩니다. 직접 만든 HTML 게임도 바로 올려보세요!
+          </p>
+          <button onclick="openModal('uploadModal')" class="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-game text-sm py-2.5 rounded-2xl shadow">
+            ➕ 내 HTML 게임 업로드 (U)
+          </button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ==================== 2. 게임 플레이 전체화면 뷰 ==================== -->
+  <div id="playerView" class="hidden fixed inset-0 z-50 bg-slate-950 flex flex-col">
+    <!-- 상단 HUD -->
+    <div class="bg-slate-900 border-b border-slate-800 px-3 py-2 sm:px-5 flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <button onclick="exitGame()" class="bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs sm:text-sm px-3 py-2 rounded-xl shrink-0">
+          ⬅️ 목록 (Esc)
+        </button>
+        <div class="truncate">
+          <span id="hudGenre" class="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">장르</span>
+          <h2 id="hudTitle" class="font-game text-base sm:text-xl text-white truncate inline-block ml-1 align-middle">게임 제목</h2>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="bg-slate-800 px-3 py-1 rounded-xl text-right">
+          <div class="text-[9px] text-slate-400 font-bold leading-none">SCORE</div>
+          <div id="hudScore" class="font-game text-sm sm:text-base text-amber-400 leading-tight">0</div>
+        </div>
+        <div class="bg-slate-800 px-3 py-1 rounded-xl text-right hidden sm:block">
+          <div class="text-[9px] text-slate-400 font-bold leading-none">BEST</div>
+          <div id="hudBest" class="font-game text-sm sm:text-base text-emerald-400 leading-tight">0</div>
+        </div>
+        <button id="muteBtnPlayer" onclick="toggleSound()" class="bg-slate-800 hover:bg-slate-700 text-white w-9 h-9 rounded-xl flex items-center justify-center">
+          🔊
+        </button>
+        <button onclick="restartGame()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-game text-xs sm:text-sm px-3 py-2 rounded-xl">
+          🔄 재시작 (R)
+        </button>
+      </div>
+    </div>
+
+    <!-- 조작 안내 바 -->
+    <div id="hudControls" class="bg-slate-900/95 text-amber-300 text-xs font-bold px-3 py-1 text-center border-b border-slate-800 shrink-0 truncate">
+      조작법 안내
+    </div>
+
+    <!-- 3D / 2D / Iframe 게임 스테이지 -->
+    <div id="stageMount" class="relative flex-1 w-full bg-slate-950 overflow-hidden flex items-center justify-center">
+      <canvas id="canvas2D"></canvas>
+      <div id="threeContainer" class="hidden w-full h-full"></div>
+      <iframe id="sandboxFrame" sandbox="allow-scripts" class="hidden w-full h-full border-0 bg-white"></iframe>
+
+      <!-- 게임 종료 / 클리어 오버레이 -->
+      <div id="resultOverlay" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 z-20">
+        <div class="bg-slate-900 border-2 border-slate-700 rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl">
+          <div id="resEmoji" class="text-5xl mb-2">🏆</div>
+          <h3 id="resTitle" class="font-game text-2xl sm:text-3xl text-white mb-1">게임 종료!</h3>
+          <p id="resDesc" class="text-sm text-slate-300 mb-3">결과 메시지</p>
+          <div id="resCoins" class="text-xs font-black text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-xl py-1.5 mb-4">
+            +0 로포키 코인 적립!
+          </div>
+          <div class="grid grid-cols-2 gap-3 bg-slate-800 p-3 rounded-2xl mb-5">
+            <div>
+              <div class="text-xs text-slate-400 font-bold">획득 점수</div>
+              <div id="resScore" class="font-game text-2xl text-amber-400">0</div>
+            </div>
+            <div>
+              <div class="text-xs text-slate-400 font-bold">최고 기록</div>
+              <div id="resBest" class="font-game text-2xl text-emerald-400">0</div>
+            </div>
+          </div>
+          <div class="flex gap-2.5">
+            <button onclick="exitGame()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white font-game py-3 rounded-2xl">
+              목록 (Esc)
+            </button>
+            <button onclick="restartGame()" class="flex-1 bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-game py-3 rounded-2xl shadow-lg">
+              다시하기 (Enter)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 하단 모바일 터치 & 키보드 동기화 가상 컨트롤러 (D-pad + A, B, X, Y) -->
+    <div id="virtualPad" class="bg-slate-900 border-t border-slate-800 px-3 py-2 sm:px-8 sm:py-3 shrink-0 select-none">
+      <div class="max-w-4xl mx-auto flex items-center justify-between gap-4">
+        <!-- D-Pad -->
+        <div class="grid grid-cols-3 gap-1.5 w-32 sm:w-40">
+          <div></div>
+          <button data-vkey="up" class="v-pad-btn h-10 sm:h-11 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold text-base">▲</button>
+          <div></div>
+          <button data-vkey="left" class="v-pad-btn h-10 sm:h-11 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold text-base">◀</button>
+          <button data-vkey="down" class="v-pad-btn h-10 sm:h-11 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold text-base">▼</button>
+          <button data-vkey="right" class="v-pad-btn h-10 sm:h-11 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold text-base">▶</button>
+        </div>
+
+        <div class="hidden md:block text-center text-xs text-slate-400 font-bold">
+          키보드: 방향키/WASD + Space(A) · Z(B) · X(X) · C(Y)
+        </div>
+
+        <!-- 4 Action Buttons: A, B, X, Y -->
+        <div class="grid grid-cols-2 gap-2">
+          <button data-vkey="btnY" class="v-pad-btn px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-purple-600 border border-purple-400 text-white font-game text-xs sm:text-sm">
+            Y · <span id="lblY">보조(C)</span>
+          </button>
+          <button data-vkey="btnX" class="v-pad-btn px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-amber-500 border border-amber-300 text-slate-950 font-game text-xs sm:text-sm">
+            X · <span id="lblX">특수(X)</span>
+          </button>
+          <button data-vkey="btnB" class="v-pad-btn px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-sky-500 border border-sky-300 text-white font-game text-xs sm:text-sm">
+            B · <span id="lblB">스킬(Z)</span>
+          </button>
+          <button data-vkey="btnA" class="v-pad-btn px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-rose-600 border border-rose-400 text-white font-game text-xs sm:text-sm">
+            A · <span id="lblA">실행(Space)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 3. 모달들 (업로드 / 아바타 상점 / QR 공유) ==================== -->
+  <!-- 크리에이터 게임 업로드 모달 -->
+  <div id="uploadModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white rounded-3xl max-w-xl w-full p-5 shadow-2xl border-2 border-emerald-200">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
+        <h2 class="font-game text-2xl text-slate-800">➕ HTML5 게임 업로드</h2>
+        <button onclick="closeModals()" class="w-9 h-9 rounded-xl bg-slate-100 font-bold">✕</button>
+      </div>
+      <form onsubmit="submitUserGame(event)" class="flex flex-col gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input id="upTitle" type="text" required placeholder="게임 제목 *" class="px-3.5 py-2.5 rounded-xl bg-slate-100 text-sm font-bold outline-none" />
+          <input id="upAuthor" type="text" required value="크리에이터" placeholder="제작자 닉네임 *" class="px-3.5 py-2.5 rounded-xl bg-slate-100 text-sm font-bold outline-none" />
+        </div>
+        <input id="upDesc" type="text" placeholder="게임 설명 및 조작 방법" class="px-3.5 py-2.5 rounded-xl bg-slate-100 text-sm font-bold outline-none" />
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-600">HTML/JS 코드 *</span>
+          <label class="cursor-pointer bg-sky-100 text-sky-800 text-xs font-bold px-3 py-1 rounded-lg">
+            📂 .html 파일 선택
+            <input type="file" accept=".html,.htm" class="hidden" onchange="readHtmlFile(event)" />
+          </label>
+        </div>
+        <textarea id="upCode" rows="6" required placeholder="<!DOCTYPE html><html>...</html>"
+          class="w-full p-3 rounded-xl bg-slate-900 text-emerald-300 font-mono text-xs outline-none"></textarea>
+        <div class="flex gap-2.5">
+          <button type="button" onclick="closeModals()" class="flex-1 bg-slate-200 text-slate-700 font-game py-3 rounded-2xl">취소 (Esc)</button>
+          <button type="submit" class="flex-1 bg-emerald-500 text-white font-game text-lg py-3 rounded-2xl shadow">🚀 게시 및 플레이</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 아바타 & 코인 상점 모달 -->
+  <div id="shopModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white rounded-3xl max-w-xl w-full p-5 shadow-2xl border-2 border-amber-300">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
+        <h2 class="font-game text-2xl text-slate-800">👕 로포키 아바타 상점</h2>
+        <div class="flex items-center gap-2">
+          <span id="shopCoins" class="font-game text-base text-amber-600 bg-amber-50 px-3 py-1 rounded-xl border border-amber-200">1,000 C</span>
+          <button onclick="closeModals()" class="w-9 h-9 rounded-xl bg-slate-100 font-bold">✕</button>
+        </div>
+      </div>
+      <p class="text-xs text-slate-500 font-bold mb-3">키보드 1~6번으로 즉시 구매/착용할 수 있습니다.</p>
+      <div id="shopGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4"></div>
+      <button onclick="closeModals()" class="w-full bg-slate-800 text-white font-game py-3 rounded-2xl">닫기 (Esc)</button>
+    </div>
+  </div>
+
+  <!-- QR 코드 및 모바일 공유 모달 -->
+  <div id="shareModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border-2 border-sky-300 text-center">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+        <h2 class="font-game text-2xl text-slate-800">📱 모바일 접속 & 공유</h2>
+        <button onclick="closeModals()" class="w-9 h-9 rounded-xl bg-slate-100 font-bold">✕</button>
+      </div>
+      <img id="qrImg" alt="QR Code" class="w-40 h-40 mx-auto rounded-2xl border-2 border-sky-100 p-2 mb-3" />
+      <p class="text-xs text-slate-600 font-bold mb-2">스마트폰 카메라로 스캔하거나 아래 주소를 공유하세요!</p>
+      <div id="shareUrlBox" class="bg-slate-100 p-2.5 rounded-xl text-xs font-mono text-slate-700 break-all mb-4"></div>
+      <div class="flex gap-2">
+        <button onclick="copyShareUrl()" class="flex-1 bg-sky-500 hover:bg-sky-400 text-white font-game py-3 rounded-2xl shadow">
+          📋 주소 복사하기
+        </button>
+        <button onclick="closeModals()" class="px-5 bg-slate-200 text-slate-700 font-game py-3 rounded-2xl">
+          닫기
+        </button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/**
+ * ============================================================================
+ * 1. Web Audio API 프로시저럴 효과음 엔진
+ * ============================================================================
+ */
+const SFX = {
+  ctx: null,
+  muted: false,
+  init() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    }
+  },
+  play(type) {
+    if (this.muted) return;
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+
+    if (type === 'shoot') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(620, now);
+      osc.frequency.exponentialRampToValueAtTime(110, now + 0.09);
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+      osc.start(now); osc.stop(now + 0.09);
+    } else if (type === 'coin' || type === 'build') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(type === 'coin' ? 760 : 350, now);
+      osc.frequency.exponentialRampToValueAtTime(type === 'coin' ? 1180 : 540, now + 0.11);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.11);
+      osc.start(now); osc.stop(now + 0.11);
+    } else if (type === 'parry') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(950, now);
+      osc.frequency.exponentialRampToValueAtTime(1550, now + 0.14);
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
+      osc.start(now); osc.stop(now + 0.14);
+    } else if (type === 'explosion' || type === 'hit') {
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.exponentialRampToValueAtTime(36, now + 0.22);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+      osc.start(now); osc.stop(now + 0.22);
+    } else if (type === 'jump') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(280, now);
+      osc.frequency.exponentialRampToValueAtTime(600, now + 0.13);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.13);
+      osc.start(now); osc.stop(now + 0.13);
+    } else if (type === 'win') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(659.25, now + 0.09);
+      osc.frequency.setValueAtTime(783.99, now + 0.18);
+      osc.frequency.setValueAtTime(1046.5, now + 0.27);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.42);
+      osc.start(now); osc.stop(now + 0.42);
+    }
+  }
+};
+
+function toggleSound() {
+  SFX.muted = !SFX.muted;
+  const ic = SFX.muted ? '🔇' : '🔊';
+  document.getElementById('muteBtnPortal').textContent = ic;
+  document.getElementById('muteBtnPlayer').textContent = ic;
+}
+
+/**
+ * ============================================================================
+ * 2. 통합 입력 관리자 (100% 키보드 전용 + 모바일 가상 패드)
+ * ============================================================================
+ */
+const Pad = {
+  up: false, down: false, left: false, right: false,
+  btnA: false, btnB: false, btnX: false, btnY: false,
+  just: {}
+};
+
+function pressVKey(k, isDown) {
+  if (isDown && !Pad[k]) Pad.just[k] = true;
+  Pad[k] = isDown;
+  const el = document.querySelector(`.v-pad-btn[data-vkey="${k}"]`);
+  if (el) isDown ? el.classList.add('active') : el.classList.remove('active');
+}
+function flushJustPressed() { Pad.just = {}; }
+
+document.querySelectorAll('.v-pad-btn').forEach(btn => {
+  const k = btn.dataset.vkey;
+  const onDown = e => { e.preventDefault(); pressVKey(k, true); };
+  const onUp = e => { e.preventDefault(); pressVKey(k, false); };
+  btn.addEventListener('touchstart', onDown, { passive: false });
+  btn.addEventListener('touchend', onUp, { passive: false });
+  btn.addEventListener('touchcancel', onUp, { passive: false });
+  btn.addEventListener('mousedown', onDown);
+  btn.addEventListener('mouseup', onUp);
+  btn.addEventListener('mouseleave', onUp);
+});
+
+/**
+ * ============================================================================
+ * 3. 2D 시각 효과(VFX: 파티클 폭발 + 화면 흔들림 + 플로팅 텍스트)
+ * ============================================================================
+ */
+const FX = {
+  particles: [],
+  floats: [],
+  shakeT: 0,
+  shakeMag: 0,
+  clear() { this.particles = []; this.floats = []; this.shakeT = 0; },
+  burst(x, y, color = '#facc15', n = 16) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const v = 70 + Math.random() * 210;
+      this.particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.4 + Math.random() * 0.25, color, r: 2.5 + Math.random() * 3 });
+    }
+  },
+  text(x, y, msg, color = '#fde047') {
+    this.floats.push({ x, y, msg, color, life: 0.85 });
+  },
+  shake(mag = 7, dur = 0.2) { this.shakeMag = mag; this.shakeT = dur; },
+  update(dt) {
+    this.shakeT = Math.max(0, this.shakeT - dt);
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+      if (p.life <= 0) this.particles.splice(i, 1);
+    }
+    for (let i = this.floats.length - 1; i >= 0; i--) {
+      const f = this.floats[i];
+      f.y -= 35 * dt; f.life -= dt;
+      if (f.life <= 0) this.floats.splice(i, 1);
+    }
+  },
+  draw(ctx) {
+    for (const p of this.particles) {
+      ctx.globalAlpha = Math.max(0, p.life * 1.8);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'center';
+    for (const f of this.floats) {
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.msg, f.x, f.y);
+    }
+    ctx.textAlign = 'left';
+  }
+};
+
+/**
+ * ============================================================================
+ * 4. Three.js WebGL 공통 초기화 헬퍼
+ * ============================================================================
+ */
+function setupThreeStage(mount, W, H, skyHex) {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(skyHex);
+  scene.fog = new THREE.Fog(skyHex, 18, 58);
+
+  const camera = new THREE.PerspectiveCamera(62, W / Math.max(1, H), 0.1, 120);
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(W, H);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  mount.appendChild(renderer.domElement);
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.85);
+  sun.position.set(12, 20, 10);
+  scene.add(sun);
+
+  const banner = document.createElement('div');
+  banner.className = 'absolute top-3 left-3 bg-slate-950/85 text-white px-3.5 py-2 rounded-2xl text-xs font-bold border border-white/15 pointer-events-none';
+  mount.appendChild(banner);
+
+  return {
+    scene, camera, renderer, banner,
+    onResize(nw, nh) {
+      camera.aspect = nw / Math.max(1, nh);
+      camera.updateProjectionMatrix();
+      renderer.setSize(nw, nh);
+    },
+    dispose() { renderer.dispose(); }
+  };
+}
+
+/**
+ * ============================================================================
+ * 5. 고품질 6종 게임 엔진 구현
+ * ============================================================================
+ */
+
+// [GAME 1] 아스널 건 게임 3D (Three.js 1인칭 FPS 무기 진화 슈팅)
+class ArsenalGunGame3D {
+  constructor(mount, W, H) {
+    Object.assign(this, setupThreeStage(mount, W, H, 0x0f172a));
+    this.score = 0;
+    this.kills = 0;
+    this.hp = 100;
+    this.weapons = [
+      { name: '1. 전술 권총', cd: 0.28, dmg: 35, spread: 0, color: 0x94a3b8 },
+      { name: '2. 컴뱃 샷건', cd: 0.55, dmg: 26, spread: 3, color: 0xf97316 },
+      { name: '3. 고속 기관단총', cd: 0.11, dmg: 22, spread: 0, color: 0x38bdf8 },
+      { name: '4. 플라즈마 레일건', cd: 0.35, dmg: 100, spread: 0, color: 0xa855f7 },
+      { name: '5. 황금 나이프 (최종)', cd: 0.22, dmg: 120, spread: 0, color: 0xfacc15 }
+    ];
+    this.player = { x: 0, y: 1.6, z: 8, yaw: 0, vy: 0, fireCd: 0 };
+
+    // 3D 바닥 및 엄폐물 기둥
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(36, 36), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+    floor.rotation.x = -Math.PI / 2;
+    this.scene.add(floor);
+
+    this.pillars = [];
+    [[-6, -6], [6, -6], [0, 0], [-7, 5], [7, 5]].forEach(([px, pz]) => {
+      const box = new THREE.Mesh(new THREE.BoxGeometry(2.4, 3.6, 2.4), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+      box.position.set(px, 1.8, pz);
+      this.scene.add(box);
+      this.pillars.push({ x: px, z: pz, r: 1.5 });
+    });
+
+    // 1인칭 총기 뷰모델 & 총구 섬광
+    this.gunMesh = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.7), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
+    this.muzzleFlash = new THREE.Mesh(new THREE.SphereGeometry(0.16), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+    this.muzzleFlash.visible = false;
+    this.scene.add(this.gunMesh);
+    this.scene.add(this.muzzleFlash);
+
+    this.bullets = [];
+    this.bots = [];
+    for (let i = 0; i < 4; i++) this.spawnBot();
+  }
+  spawnBot() {
+    const bot = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.9, 1.1), new THREE.MeshStandardMaterial({ color: 0xe11d48 }));
+    const ang = Math.random() * Math.PI * 2;
+    bot.position.set(Math.cos(ang) * 14, 0.95, Math.sin(ang) * 14);
+    bot.userData = { hp: 70 };
+    this.scene.add(bot);
+    this.bots.push(bot);
+  }
+  update(dt) {
+    const p = this.player;
+    const w = this.weapons[Math.min(this.weapons.length - 1, this.kills)];
+    this.gunMesh.material.color.setHex(w.color);
+
+    // 시점 회전 (좌우 방향키) 및 이동 (W/S 전후, A/D 좌우 스트레이프)
+    if (Pad.left) p.yaw += 2.3 * dt;
+    if (Pad.right) p.yaw -= 2.3 * dt;
+
+    let fwd = 0;
+    if (Pad.up) fwd += 1;
+    if (Pad.down) fwd -= 1;
+
+    const dash = Pad.just.btnB ? 16 : 7.5;
+    const nx = p.x - Math.sin(p.yaw) * fwd * dash * dt;
+    const nz = p.z - Math.cos(p.yaw) * fwd * dash * dt;
+    if (!this.pillars.some(pl => Math.hypot(pl.x - nx, pl.z - nz) < pl.r)) {
+      p.x = Math.max(-16, Math.min(16, nx));
+      p.z = Math.max(-16, Math.min(16, nz));
+    }
+
+    // 점프
+    if (Pad.just.btnX && p.y <= 1.62) { p.vy = 6.5; SFX.play('jump'); }
+    p.y += p.vy * dt;
+    p.vy -= 16 * dt;
+    if (p.y < 1.6) { p.y = 1.6; p.vy = 0; }
+
+    // 사격 / 황금 나이프 근접 베기
+    p.fireCd = Math.max(0, p.fireCd - dt);
+    this.muzzleFlash.visible = p.fireCd > w.cd - 0.05;
+    if (Pad.btnA && p.fireCd <= 0) {
+      p.fireCd = w.cd;
+      SFX.play('shoot');
+      if (this.kills >= 4) {
+        // 황금 나이프 전방 광역 베기
+        for (const bot of this.bots) {
+          if (Math.hypot(bot.position.x - p.x, bot.position.z - p.z) < 4.2) bot.userData.hp -= w.dmg;
+        }
+      } else {
+        const angles = w.spread === 3 ? [-0.14, 0, 0.14] : [0];
+        angles.forEach(off => {
+          const b = new THREE.Mesh(new THREE.SphereGeometry(0.16), new THREE.MeshBasicMaterial({ color: w.color }));
+          b.position.set(p.x, p.y - 0.2, p.z);
+          b.userData = { vx: -Math.sin(p.yaw + off) * 32, vz: -Math.cos(p.yaw + off) * 32, dmg: w.dmg };
+          this.scene.add(b);
+          this.bullets.push(b);
+        });
+      }
+    }
+
+    // 탄환 이동 및 적 피격
+    for (let i = this.bullets.length - 1; i >= 0; i--) {
+      const b = this.bullets[i];
+      b.position.x += b.userData.vx * dt;
+      b.position.z += b.userData.vz * dt;
+      if (Math.abs(b.position.x) > 19 || Math.abs(b.position.z) > 19) {
+        this.scene.remove(b); this.bullets.splice(i, 1); continue;
+      }
+      for (const bot of this.bots) {
+        if (Math.hypot(bot.position.x - b.position.x, bot.position.z - b.position.z) < 1.1) {
+          bot.userData.hp -= b.userData.dmg;
+          this.scene.remove(b); this.bullets.splice(i, 1);
+          break;
+        }
+      }
+    }
+
+    // 적 봇 AI 추적 및 무기 진화 처리
+    for (let i = this.bots.length - 1; i >= 0; i--) {
+      const bot = this.bots[i];
+      const a = Math.atan2(p.x - bot.position.x, p.z - bot.position.z);
+      bot.position.x += Math.sin(a) * 3.1 * dt;
+      bot.position.z += Math.cos(a) * 3.1 * dt;
+
+      if (bot.userData.hp <= 0) {
+        this.kills++;
+        this.score += 250;
+        setScore(this.score);
+        SFX.play('explosion');
+        this.scene.remove(bot);
+        this.bots.splice(i, 1);
+        if (this.kills >= 5) {
+          endGame(true, this.score + 1000, '모든 무기 진화를 거쳐 황금 나이프 킬을 달성했습니다!');
+          return;
+        }
+        this.spawnBot();
+        continue;
+      }
+      if (Math.hypot(bot.position.x - p.x, bot.position.z - p.z) < 1.3) {
+        this.hp -= 24 * dt;
+      }
+    }
+
+    if (this.hp <= 0) {
+      endGame(false, this.score, '아스널 3D 아레나에서 전사했습니다!');
+      return;
+    }
+
+    // 1인칭 카메라 & 총기 위치 동기화
+    this.camera.position.set(p.x, p.y, p.z);
+    this.camera.rotation.set(0, p.yaw, 0);
+    const gx = p.x - Math.sin(p.yaw) * 0.7 + Math.cos(p.yaw) * 0.32;
+    const gz = p.z - Math.cos(p.yaw) * 0.7 - Math.sin(p.yaw) * 0.32;
+    this.gunMesh.position.set(gx, p.y - 0.28, gz);
+    this.gunMesh.rotation.set(0, p.yaw, 0);
+    this.muzzleFlash.position.set(gx - Math.sin(p.yaw) * 0.45, p.y - 0.25, gz - Math.cos(p.yaw) * 0.45);
+
+    this.banner.textContent = `🔫 무기: ${w.name} | 진화 킬: ${this.kills}/5 | HP ${Math.ceil(this.hp)}% | Space:사격 · Z:대시 · X:점프`;
+    this.renderer.render(this.scene, this.camera);
+  }
+}
+
+// [GAME 2] 마인크래프트 비밀의 방 생존 3D (Three.js 낮/밤 자원 채집, 복셀 요새 건축 & 좀비 웨이브)
+class SecretBunker3D {
+  constructor(mount, W, H) {
+    Object.assign(this, setupThreeStage(mount, W, H, 0x38bdf8));
+    this.camera.position.set(0, 14, 13);
+    this.camera.lookAt(0, 0, 0);
+    this.score = 0;
+    this.day = 1;
+    this.isNight = false;
+    this.phaseTimer = 14;
+    this.hp = 100;
+    this.woodStone = 12;
+    this.swingCd = 0;
+
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: 0x16a34a }));
+    ground.rotation.x = -Math.PI / 2;
+    this.scene.add(ground);
+
+    this.player = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.5, 0.9), new THREE.MeshStandardMaterial({ color: 0x2563eb }));
+    this.player.position.y = 0.75;
+    this.scene.add(this.player);
+
+    this.resources = [];
+    this.blocks = [];
+    this.zombies = [];
+    this.arrows = [];
+    this.spawnResources();
+  }
+  spawnResources() {
+    while (this.resources.length < 7) {
+      const isStone = Math.random() < 0.4;
+      const m = new THREE.Mesh(
+        new THREE.BoxGeometry(0.9, isStone ? 0.9 : 1.8, 0.9),
+        new THREE.MeshStandardMaterial({ color: isStone ? 0x94a3b8 : 0x78350f })
+      );
+      m.position.set(-11 + Math.random() * 22, isStone ? 0.45 : 0.9, -11 + Math.random() * 22);
+      this.scene.add(m);
+      this.resources.push(m);
+    }
+  }
+  update(dt) {
+    this.phaseTimer -= dt;
+    if (this.phaseTimer <= 0) {
+      this.isNight = !this.isNight;
+      this.phaseTimer = this.isNight ? 16 : 14;
+      this.scene.background = new THREE.Color(this.isNight ? 0x050811 : 0x38bdf8);
+      if (!this.isNight) {
+        this.day++;
+        this.score += 300;
+        setScore(this.score);
+        SFX.play('win');
+        this.spawnResources();
+      }
+    }
+
+    const p = this.player;
+    let dx = 0, dz = 0;
+    if (Pad.left) dx -= 1; if (Pad.right) dx += 1; if (Pad.up) dz -= 1; if (Pad.down) dz += 1;
+    const spd = Pad.btnB ? 9.5 : 6.0;
+    if (dx || dz) {
+      p.rotation.y = Math.atan2(dx, dz);
+      p.position.x = Math.max(-12, Math.min(12, p.position.x + dx * spd * dt));
+      p.position.z = Math.max(-12, Math.min(12, p.position.z + dz * spd * dt));
+    }
+
+    // X키(btnX): 비밀의 방 방어 복셀 블록 설치
+    if (Pad.just.btnX && this.woodStone >= 2) {
+      this.woodStone -= 2;
+      SFX.play('build');
+      const blk = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.5, 1.2), new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }));
+      blk.position.set(
+        Math.round(p.position.x + Math.sin(p.rotation.y) * 1.6),
+        0.75,
+        Math.round(p.position.z + Math.cos(p.rotation.y) * 1.6)
+      );
+      blk.userData = { hp: 100 };
+      this.scene.add(blk);
+      this.blocks.push(blk);
+    }
+
+    // Space(btnA): 낮에는 나무/돌 채집, 밤에는 활/검 공격
+    this.swingCd = Math.max(0, this.swingCd - dt);
+    if (Pad.btnA && this.swingCd <= 0) {
+      this.swingCd = 0.25;
+      // 자원 채집 체크
+      for (let i = this.resources.length - 1; i >= 0; i--) {
+        if (this.resources[i].position.distanceTo(p.position) < 2.1) {
+          this.woodStone += 4;
+          this.score += 40;
+          setScore(this.score);
+          SFX.play('coin');
+          this.scene.remove(this.resources[i]);
+          this.resources.splice(i, 1);
+          break;
+        }
+      }
+      // 화살 발사
+      SFX.play('shoot');
+      const arr = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 0.7), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+      arr.position.copy(p.position);
+      arr.rotation.y = p.rotation.y;
+      arr.userData = { vx: Math.sin(p.rotation.y) * 20, vz: Math.cos(p.rotation.y) * 20 };
+      this.scene.add(arr);
+      this.arrows.push(arr);
+    }
+
+    // 밤 좀비 스폰
+    if (this.isNight && Math.random() < 0.045) {
+      const a = Math.random() * Math.PI * 2;
+      const z = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.5, 0.9), new THREE.MeshStandardMaterial({ color: 0x4d7c0f }));
+      z.position.set(Math.cos(a) * 14, 0.75, Math.sin(a) * 14);
+      z.userData = { hp: 40 };
+      this.scene.add(z);
+      this.zombies.push(z);
+    }
+
+    for (let i = this.arrows.length - 1; i >= 0; i--) {
+      const a = this.arrows[i];
+      a.position.x += a.userData.vx * dt;
+      a.position.z += a.userData.vz * dt;
+      if (Math.abs(a.position.x) > 16 || Math.abs(a.position.z) > 16) {
+        this.scene.remove(a); this.arrows.splice(i, 1);
+      }
+    }
+
+    for (let i = this.zombies.length - 1; i >= 0; i--) {
+      const z = this.zombies[i];
+      const ang = Math.atan2(p.position.x - z.position.x, p.position.z - z.position.z);
+      const nx = z.position.x + Math.sin(ang) * 2.5 * dt;
+      const nz = z.position.z + Math.cos(ang) * 2.5 * dt;
+
+      const wall = this.blocks.find(b => Math.hypot(b.position.x - nx, b.position.z - nz) < 1.15);
+      if (wall) {
+        wall.userData.hp -= 25 * dt;
+        if (wall.userData.hp <= 0) {
+          this.scene.remove(wall);
+          this.blocks = this.blocks.filter(b => b !== wall);
+        }
+      } else {
+        z.position.x = nx;
+        z.position.z = nz;
+      }
+
+      for (let j = this.arrows.length - 1; j >= 0; j--) {
+        if (z.position.distanceTo(this.arrows[j].position) < 0.95) {
+          z.userData.hp -= 25;
+          this.scene.remove(this.arrows[j]);
+          this.arrows.splice(j, 1);
+          break;
+        }
+      }
+
+      if (z.userData.hp <= 0) {
+        this.score += 80;
+        setScore(this.score);
+        SFX.play('hit');
+        this.scene.remove(z);
+        this.zombies.splice(i, 1);
+        continue;
+      }
+      if (z.position.distanceTo(p.position) < 1.0) this.hp -= 25 * dt;
+    }
+
+    if (this.hp <= 0) {
+      endGame(false, this.score, `DAY ${this.day} 밤에 비밀의 방이 좀비에게 함락되었습니다!`);
+      return;
+    }
+
+    this.banner.textContent = `${this.isNight ? '🌙 밤(좀비 습격)' : '☀️ 낮(자원 채집)'} ${Math.ceil(this.phaseTimer)}s | HP ${Math.ceil(this.hp)}% | 자재 ${this.woodStone}개 (X:방벽설치, Space:채집/사격)`;
+    this.renderer.render(this.scene, this.camera);
+  }
+}
+
+// [GAME 3] 제일브레이크: 경찰 vs 죄수 3D (Three.js 오픈월드 탈출 & 차량 추격전)
+class JailbreakEscape3D {
+  constructor(mount, W, H) {
+    Object.assign(this, setupThreeStage(mount, W, H, 0x0f172a));
+    this.camera.position.set(0, 15, 15);
+    this.camera.lookAt(0, 0, 0);
+    this.score = 0;
+    this.cash = 0;
+    this.inCar = false;
+    this.sirenTick = 0;
+
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(36, 36), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+    road.rotation.x = -Math.PI / 2;
+    this.scene.add(road);
+
+    // 감옥(좌하단), 은행(좌상단), 헬기 탈출장(우상단)
+    this.prison = new THREE.Mesh(new THREE.BoxGeometry(4, 2, 4), new THREE.MeshStandardMaterial({ color: 0x64748b }));
+    this.prison.position.set(-10, 1, 10);
+    this.scene.add(this.prison);
+
+    this.bank = new THREE.Mesh(new THREE.BoxGeometry(4, 3, 4), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+    this.bank.position.set(-10, 1.5, -10);
+    this.scene.add(this.bank);
+
+    this.helipad = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, 0.3, 16), new THREE.MeshStandardMaterial({ color: 0x22c55e }));
+    this.helipad.position.set(11, 0.15, -11);
+    this.scene.add(this.helipad);
+
+    // 죄수 아바타 & 도주용 스포츠카
+    this.prisoner = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.4, 0.8), new THREE.MeshStandardMaterial({ color: 0xf97316 }));
+    this.prisoner.position.set(-7, 0.7, 10);
+    this.scene.add(this.prisoner);
+
+    this.getawayCar = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.7, 2.3), new THREE.MeshStandardMaterial({ color: 0xe11d48 }));
+    this.getawayCar.position.set(-5, 0.4, 7);
+    this.scene.add(this.getawayCar);
+
+    // 경찰 순찰차 2대
+    this.cops = [
+      new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.7, 2.3), new THREE.MeshStandardMaterial({ color: 0x2563eb })),
+      new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.7, 2.3), new THREE.MeshStandardMaterial({ color: 0x2563eb }))
+    ];
+    this.cops[0].position.set(4, 0.4, -4);
+    this.cops[1].position.set(8, 0.4, 6);
+    this.cops.forEach(c => this.scene.add(c));
+  }
+  update(dt) {
+    this.sirenTick += dt * 8;
+    const sirenColor = Math.sin(this.sirenTick) > 0 ? 0x3b82f6 : 0xef4444;
+    this.cops.forEach(c => c.material.color.setHex(sirenColor));
+
+    // C키(btnY)로 도주 차량 탑승/하차 토글
+    if (Pad.just.btnY) {
+      if (this.inCar) {
+        this.inCar = false;
+        this.prisoner.visible = true;
+        this.prisoner.position.set(this.getawayCar.position.x + 1.5, 0.7, this.getawayCar.position.z);
+        SFX.play('jump');
+      } else if (this.prisoner.position.distanceTo(this.getawayCar.position) < 2.8) {
+        this.inCar = true;
+        this.prisoner.visible = false;
+        SFX.play('coin');
+      }
+    }
+
+    const activeObj = this.inCar ? this.getawayCar : this.prisoner;
+    const baseSpd = this.inCar ? 9.5 : 5.5;
+    const spd = Pad.btnB ? baseSpd * 1.45 : baseSpd;
+
+    if (Pad.left) activeObj.rotation.y += 2.8 * dt;
+    if (Pad.right) activeObj.rotation.y -= 2.8 * dt;
+    if (Pad.up) {
+      activeObj.position.x -= Math.sin(activeObj.rotation.y) * spd * dt;
+      activeObj.position.z -= Math.cos(activeObj.rotation.y) * spd * dt;
+    }
+    if (Pad.down) {
+      activeObj.position.x += Math.sin(activeObj.rotation.y) * baseSpd * 0.6 * dt;
+      activeObj.position.z += Math.cos(activeObj.rotation.y) * baseSpd * 0.6 * dt;
+    }
+    activeObj.position.x = Math.max(-15, Math.min(15, activeObj.position.x));
+    activeObj.position.z = Math.max(-15, Math.min(15, activeObj.position.z));
+
+    if (this.inCar) this.prisoner.position.copy(this.getawayCar.position);
+
+    // 노란 은행에서 현금 가방 강탈 (Space 또는 자동 회수)
+    if (activeObj.position.distanceTo(this.bank.position) < 4.2 && this.cash < 1000) {
+      this.cash = Math.min(1000, this.cash + 350 * dt);
+      this.score += 150 * dt;
+      setScore(this.score);
+    }
+
+    // 초록 헬기 탈출장 도착 시 성공!
+    if (this.cash >= 500 && activeObj.position.distanceTo(this.helipad.position) < 3.2) {
+      endGame(true, this.score + 1200, `현금 $${Math.floor(this.cash)}를 싣고 헬기 탈출에 성공했습니다!`);
+      return;
+    }
+
+    // 경찰차 추격 AI
+    this.cops.forEach((cop, idx) => {
+      const a = Math.atan2(activeObj.position.x - cop.position.x, activeObj.position.z - cop.position.z);
+      const cSpd = 4.6 + idx * 0.7;
+      cop.position.x += Math.sin(a) * cSpd * dt;
+      cop.position.z += Math.cos(a) * cSpd * dt;
+      cop.rotation.y = a + Math.PI;
+      if (cop.position.distanceTo(activeObj.position) < 1.5) {
+        endGame(false, this.score, '경찰 순찰차에 체포되었습니다!');
+      }
+    });
+
+    this.banner.textContent = `💰 현금: $${Math.floor(this.cash)}/500 (노란 은행 강탈 → 초록 헬기장!) | ${this.inCar ? '🏎️ 차량탑승중' : '🏃 도보 (차 근처 C키 탑승)'} | Z:터보`;
+    this.renderer.render(this.scene, this.camera);
+  }
+}
+
+// [GAME 4] 엘리멘탈 배틀 아레나 (2D 고퀄리티 초능력 링아웃 난투극)
+class ElementalBrawlArena {
+  constructor(W, H) {
+    this.score = 0;
+    this.player = { x: W / 2, y: H / 2, vx: 0, vy: 0, dx: 1, dy: 0, dashCd: 0, gravCd: 0 };
+    this.fireballs = [];
+    this.rivals = [
+      { x: W * 0.3, y: H * 0.35, vx: 0, vy: 0, color: '#ef4444' },
+      { x: W * 0.7, y: H * 0.35, vx: 0, vy: 0, color: '#f97316' },
+      { x: W * 0.5, y: H * 0.72, vx: 0, vy: 0, color: '#a855f7' }
+    ];
+  }
+  update(dt, W, H) {
+    const p = this.player;
+    const cx = W / 2, cy = H / 2, arenaR = Math.min(W, H) * 0.41;
+
+    let mx = 0, my = 0;
+    if (Pad.left) mx -= 1; if (Pad.right) mx += 1; if (Pad.up) my -= 1; if (Pad.down) my += 1;
+    if (mx || my) {
+      const len = Math.hypot(mx, my);
+      p.dx = mx / len; p.dy = my / len;
+    }
+    p.vx += mx * 720 * dt;
+    p.vy += my * 720 * dt;
+    p.vx *= 0.9; p.vy *= 0.9;
+
+    // Z키(btnB): 번개 돌진
+    p.dashCd = Math.max(0, p.dashCd - dt);
+    if (Pad.just.btnB && p.dashCd <= 0) {
+      p.dashCd = 1.0;
+      p.vx += p.dx * 620;
+      p.vy += p.dy * 620;
+      SFX.play('jump');
+      FX.burst(p.x, p.y, '#38bdf8', 12);
+    }
+
+    // Space(btnA): 화염구 발사
+    if (Pad.just.btnA) {
+      SFX.play('shoot');
+      this.fireballs.push({ x: p.x, y: p.y, vx: p.dx * 540, vy: p.dy * 540 });
+    }
+
+    // X키(btnX): 중력 충격파 (주변 적 강제 넉백)
+    p.gravCd = Math.max(0, p.gravCd - dt);
+    if (Pad.just.btnX && p.gravCd <= 0) {
+      p.gravCd = 2.2;
+      SFX.play('explosion');
+      FX.shake(9, 0.25);
+      FX.burst(p.x, p.y, '#c084fc', 26);
+      for (const r of this.rivals) {
+        const d = Math.hypot(r.x - p.x, r.y - p.y);
+        if (d < 150) {
+          const a = Math.atan2(r.y - p.y, r.x - p.x);
+          r.vx += Math.cos(a) * 580;
+          r.vy += Math.sin(a) * 580;
+        }
+      }
+    }
+
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    if (Math.hypot(p.x - cx, p.y - cy) > arenaR) {
+      endGame(false, this.score, '용암 아레나 밖으로 링아웃되었습니다!');
+      return;
+    }
+
+    for (let i = this.fireballs.length - 1; i >= 0; i--) {
+      const f = this.fireballs[i];
+      f.x += f.vx * dt; f.y += f.vy * dt;
+      for (const r of this.rivals) {
+        if (Math.hypot(f.x - r.x, f.y - r.y) < 25) {
+          r.vx += f.vx * 0.9;
+          r.vy += f.vy * 0.9;
+          FX.burst(f.x, f.y, '#fb923c', 14);
+          SFX.play('hit');
+          this.fireballs.splice(i, 1);
+          break;
+        }
+      }
+    }
+
+    for (const r of this.rivals) {
+      const a = Math.atan2(p.y - r.y, p.x - r.x);
+      r.vx += Math.cos(a) * 280 * dt;
+      r.vy += Math.sin(a) * 280 * dt;
+      r.vx *= 0.92; r.vy *= 0.92;
+      r.x += r.vx * dt; r.y += r.vy * dt;
+
+      if (Math.hypot(r.x - cx, r.y - cy) > arenaR) {
+        this.score += 350;
+        setScore(this.score);
+        SFX.play('explosion');
+        FX.shake(8, 0.2);
+        FX.burst(r.x, r.y, '#ef4444', 24);
+        FX.text(cx, cy - 40, 'RING OUT! +350', '#facc15');
+        r.x = cx + (Math.random() - 0.5) * 90;
+        r.y = cy + (Math.random() - 0.5) * 90;
+        r.vx = 0; r.vy = 0;
+      }
+    }
+  }
+  draw(ctx, W, H) {
+    ctx.fillStyle = '#450a0a';
+    ctx.fillRect(0, 0, W, H);
+    const cx = W / 2, cy = H / 2, arenaR = Math.min(W, H) * 0.41;
+
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath(); ctx.arc(cx, cy, arenaR, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#f97316'; ctx.lineWidth = 6; ctx.stroke();
+
+    ctx.fillStyle = '#f97316';
+    for (const f of this.fireballs) { ctx.beginPath(); ctx.arc(f.x, f.y, 9, 0, Math.PI * 2); ctx.fill(); }
+
+    for (const r of this.rivals) {
+      ctx.fillStyle = r.color;
+      ctx.beginPath(); ctx.arc(r.x, r.y, 18, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath(); ctx.arc(this.player.x, this.player.y, 18, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = 'rgba(15,23,42,0.85)';
+    ctx.fillRect(12, 12, 340, 26);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText('🔥 화염구(Space) · ⚡ 번개돌진(Z) · 🌀 중력충격파(X)', 20, 29);
+  }
+}
+
+// [GAME 5] 블레이드 볼: 사이버 패링 (유도 에너지 볼 반사신경 생존)
+class BladeBallCyberParry {
+  constructor(W, H) {
+    this.score = 0;
+    this.player = { x: W * 0.25, y: H * 0.5, slashT: 0, stepCd: 0 };
+    this.bot = { x: W * 0.75, y: H * 0.5 };
+    this.ball = { x: W * 0.5, y: H * 0.5, vx: -220, vy: 0, speed: 240, target: 'player', trail: [] };
+  }
+  update(dt, W, H) {
+    const p = this.player, b = this.ball, bot = this.bot;
+    let dx = 0, dy = 0;
+    if (Pad.left) dx -= 1; if (Pad.right) dx += 1; if (Pad.up) dy -= 1; if (Pad.down) dy += 1;
+
+    p.stepCd = Math.max(0, p.stepCd - dt);
+    const spd = (Pad.just.btnB && p.stepCd <= 0) ? (p.stepCd = 0.8, 950) : 250;
+    p.x = Math.max(25, Math.min(W - 25, p.x + dx * spd * dt));
+    p.y = Math.max(40, Math.min(H - 25, p.y + dy * spd * dt));
+
+    // Space(btnA): 검격 패링
+    p.slashT = Math.max(0, p.slashT - dt);
+    if (Pad.just.btnA && p.slashT <= 0) {
+      p.slashT = 0.26;
+      if (b.target === 'player' && Math.hypot(b.x - p.x, b.y - p.y) < 82) {
+        b.target = 'bot';
+        b.speed += 48;
+        this.score += 150;
+        setScore(this.score);
+        SFX.play('parry');
+        FX.shake(6, 0.15);
+        FX.burst(b.x, b.y, '#38bdf8', 18);
+        FX.text(p.x, p.y - 30, 'PARRY!', '#38bdf8');
+      }
+    }
+
+    const tgt = b.target === 'player' ? p : bot;
+    const a = Math.atan2(tgt.y - b.y, tgt.x - b.x);
+    b.x += Math.cos(a) * b.speed * dt;
+    b.y += Math.sin(a) * b.speed * dt;
+    b.trail.push({ x: b.x, y: b.y });
+    if (b.trail.length > 12) b.trail.shift();
+
+    bot.y = H * 0.5 + Math.sin(Date.now() / 320) * (H * 0.3);
+
+    if (b.target === 'bot' && Math.hypot(b.x - bot.x, b.y - bot.y) < 42) {
+      if (Math.random() < 0.72) {
+        b.target = 'player';
+        b.speed += 35;
+        SFX.play('parry');
+      } else {
+        this.score += 500;
+        setScore(this.score);
+        SFX.play('explosion');
+        FX.shake(10, 0.25);
+        FX.burst(bot.x, bot.y, '#f43f5e', 26);
+        b.x = W / 2; b.y = H / 2; b.speed = 250; b.target = 'player';
+      }
+    }
+
+    if (b.target === 'player' && Math.hypot(b.x - p.x, b.y - p.y) < 22) {
+      endGame(false, this.score, '초고속 에너지 볼을 패링하지 못했습니다!');
+    }
+  }
+  draw(ctx, W, H) {
+    ctx.fillStyle = '#06131f';
+    ctx.fillRect(0, 0, W, H);
+    const p = this.player, b = this.ball, bot = this.bot;
+
+    b.trail.forEach((t, idx) => {
+      ctx.globalAlpha = idx / b.trail.length * 0.4;
+      ctx.fillStyle = b.target === 'player' ? '#ef4444' : '#22c55e';
+      ctx.beginPath(); ctx.arc(t.x, t.y, 10, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    if (p.slashT > 0) {
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 72, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(p.x, p.y, 18, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f43f5e'; ctx.beginPath(); ctx.arc(bot.x, bot.y, 18, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = b.target === 'player' ? '#ef4444' : '#22c55e';
+    ctx.beginPath(); ctx.arc(b.x, b.y, 14, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = 'rgba(15,23,42,0.85)';
+    ctx.fillRect(12, 12, 340, 26);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText(`🔮 볼 속도: ${Math.floor(b.speed)} | 볼이 빨간색일 때 Space 패링! | Z:스텝`, 20, 29);
+  }
+}
+
+// [GAME 6] 무기 공장 타이쿤 (기지 업그레이드 발판 + 자동 포탑 + 침입자 방어)
+class WeaponFactoryTycoon {
+  constructor(W, H) {
+    this.score = 0;
+    this.money = 120;
+    this.dropperLv = 1;
+    this.gunLv = 1;
+    this.turretCount = 0;
+    this.baseHp = 100;
+    this.player = { x: W * 0.3, y: H * 0.5, cd: 0 };
+    this.bullets = [];
+    this.raiders = [];
+    this.genT = 0;
+    this.spawnT = 1.5;
+  }
+  update(dt, W, H) {
+    const p = this.player;
+    this.genT += dt;
+    if (this.genT >= 0.5) {
+      this.genT = 0;
+      const income = 14 * this.dropperLv;
+      this.money += income;
+      this.score += income;
+      setScore(this.score);
+    }
+
+    let dx = 0, dy = 0;
+    if (Pad.left) dx -= 1; if (Pad.right) dx += 1; if (Pad.up) dy -= 1; if (Pad.down) dy += 1;
+    p.x = Math.max(25, Math.min(W - 25, p.x + dx * 230 * dt));
+    p.y = Math.max(40, Math.min(H - 25, p.y + dy * 230 * dt));
+
+    // 업그레이드 발판 3종 좌표
+    const padDrop = { x: W * 0.16, y: H * 0.28, cost: 80 * this.dropperLv };
+    const padGun = { x: W * 0.16, y: H * 0.52, cost: 110 * this.gunLv };
+    const padTurret = { x: W * 0.16, y: H * 0.76, cost: 160 * (this.turretCount + 1) };
+
+    if (Math.hypot(p.x - padDrop.x, p.y - padDrop.y) < 34 && this.money >= padDrop.cost) {
+      this.money -= padDrop.cost; this.dropperLv++; SFX.play('coin'); FX.text(padDrop.x, padDrop.y - 25, `드로퍼 Lv.${this.dropperLv}!`);
+    }
+    if (Math.hypot(p.x - padGun.x, p.y - padGun.y) < 34 && this.money >= padGun.cost) {
+      this.money -= padGun.cost; this.gunLv++; SFX.play('coin'); FX.text(padGun.x, padGun.y - 25, `플라즈마포 Lv.${this.gunLv}!`);
+    }
+    if (Math.hypot(p.x - padTurret.x, p.y - padTurret.y) < 34 && this.money >= padTurret.cost && this.turretCount < 3) {
+      this.money -= padTurret.cost; this.turretCount++; SFX.play('build'); FX.text(padTurret.x, padTurret.y - 25, '자동 포탑 증설!');
+    }
+
+    p.cd = Math.max(0, p.cd - dt);
+    if (Pad.btnA && p.cd <= 0) {
+      p.cd = Math.max(0.08, 0.24 - this.gunLv * 0.03);
+      SFX.play('shoot');
+      this.bullets.push({ x: p.x + 16, y: p.y, vx: 600, dmg: 22 * this.gunLv });
+      for (let t = 0; t < this.turretCount; t++) {
+        this.bullets.push({ x: W * 0.36, y: H * (0.3 + t * 0.2), vx: 560, dmg: 18 });
+      }
+    }
+
+    this.spawnT -= dt;
+    if (this.spawnT <= 0) {
+      this.spawnT = 1.65;
+      this.raiders.push({ x: W - 20, y: 60 + Math.random() * (H - 110), hp: 45 + this.dropperLv * 12 });
+    }
+
+    for (let i = this.bullets.length - 1; i >= 0; i--) {
+      const b = this.bullets[i]; b.x += b.vx * dt;
+      if (b.x > W) this.bullets.splice(i, 1);
+    }
+
+    for (let i = this.raiders.length - 1; i >= 0; i--) {
+      const r = this.raiders[i];
+      r.x -= 88 * dt;
+      for (let j = this.bullets.length - 1; j >= 0; j--) {
+        if (Math.hypot(this.bullets[j].x - r.x, this.bullets[j].y - r.y) < 20) {
+          r.hp -= this.bullets[j].dmg;
+          this.bullets.splice(j, 1);
+          break;
+        }
+      }
+      if (r.hp <= 0) {
+        this.money += 35; this.score += 120; setScore(this.score);
+        FX.burst(r.x, r.y, '#facc15', 14);
+        this.raiders.splice(i, 1);
+        continue;
+      }
+      if (r.x < W * 0.38) {
+        this.baseHp -= 18;
+        FX.shake(7, 0.2);
+        this.raiders.splice(i, 1);
+      }
+    }
+
+    if (this.baseHp <= 0) {
+      endGame(false, this.score, '무기 공장 방어선이 무너졌습니다!');
+    }
+  }
+  draw(ctx, W, H) {
+    ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(10, 35, W * 0.38, H - 45);
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.strokeRect(10, 35, W * 0.38, H - 45);
+
+    const pads = [
+      { x: W * 0.16, y: H * 0.28, label: `드로퍼 Lv.${this.dropperLv} ($${80 * this.dropperLv})`, color: '#22c55e' },
+      { x: W * 0.16, y: H * 0.52, label: `무기강화 Lv.${this.gunLv} ($${110 * this.gunLv})`, color: '#f59e0b' },
+      { x: W * 0.16, y: H * 0.76, label: `자동포탑 ${this.turretCount}/3 ($${160 * (this.turretCount + 1)})`, color: '#a855f7' }
+    ];
+    pads.forEach(pd => {
+      ctx.fillStyle = pd.color;
+      ctx.beginPath(); ctx.arc(pd.x, pd.y, 24, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(pd.label, pd.x, pd.y + 38);
+    });
+
+    ctx.fillStyle = '#facc15';
+    for (const b of this.bullets) ctx.fillRect(b.x - 6, b.y - 3, 12, 6);
+
+    ctx.fillStyle = '#e11d48';
+    for (const r of this.raiders) { ctx.beginPath(); ctx.arc(r.x, r.y, 16, 0, Math.PI * 2); ctx.fill(); }
+
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath(); ctx.arc(this.player.x, this.player.y, 16, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = 'rgba(15,23,42,0.85)'; ctx.fillRect(12, 10, 330, 24);
+    ctx.fillStyle = '#fde047'; ctx.textAlign = 'left'; ctx.font = 'bold 12px sans-serif';
+    ctx.fillText(`💰 자금: $${this.money} | 기지 내구도: ${Math.max(0, this.baseHp)}% (발판 밟아 강화!)`, 20, 26);
+  }
+}
+
+/**
+ * ============================================================================
+ * 6. 확장형 플러그인 레지스트리 (window.ROPOKI_GAMES)
+ *    - 추후 batch2.js, batch3.js 파일을 추가하면 자동으로 포털에 합쳐집니다.
+ * ============================================================================
+ */
+window.ROPOKI_GAMES = window.ROPOKI_GAMES || [];
+window.ROPOKI_GAMES.push(
+  {
+    id: 'arsenal_3d',
+    engine: 'three',
+    title: '아스널 건 게임 3D',
+    author: 'ROPOKI 3D FPS',
+    category: '3d-action',
+    genreLabel: '🔫 3D 슈팅/추격',
+    badge: '3D WebGL',
+    badgeColor: 'bg-rose-500',
+    emoji: '🔫🗡️',
+    basePlays: 9420,
+    liveBase: 318,
+    desc: '적 처치마다 권총 → 샷건 → 기관단총 → 레일건 → 황금 나이프로 무기가 즉시 진화하는 3D FPS!',
+    controls: '이동: W/S · 회전: ◀/▶ · 사격: Space(A) · 대시: Z(B) · 점프: X(X)',
+    labels: { A: '사격', B: '대시', X: '점프', Y: '전술' },
+    theme: ['#881337', '#e11d48'],
+    create: (mount, W, H) => new ArsenalGunGame3D(mount, W, H)
+  },
+  {
+    id: 'secret_bunker_3d',
+    engine: 'three',
+    title: '마인크래프트 비밀의 방 생존 3D',
+    author: 'MY 3D · 크리에이터',
+    category: '3d-survival',
+    genreLabel: '🧱 3D 생존/건축',
+    badge: 'MY 3D',
+    badgeColor: 'bg-amber-500',
+    emoji: '🧱🧟',
+    basePlays: 9850,
+    liveBase: 342,
+    desc: '낮에는 나무와 돌을 캐어 비밀의 방 방벽(X)을 짓고, 밤에는 몰려오는 좀비 웨이브를 활로 격퇴하세요!',
+    controls: '이동: 방향키/WASD · 채집/사격: Space(A) · 질주: Z(B) · 방어블록 설치: X(X)',
+    labels: { A: '채집/사격', B: '질주', X: '블록설치', Y: '방어' },
+    theme: ['#14532d', '#16a34a'],
+    create: (mount, W, H) => new SecretBunker3D(mount, W, H)
+  },
+  {
+    id: 'jailbreak_3d',
+    engine: 'three',
+    title: '제일브레이크: 경찰 vs 죄수 3D',
+    author: 'ROPOKI OPENWORLD',
+    category: '3d-action',
+    genreLabel: '🔫 3D 슈팅/추격',
+    badge: '3D WebGL',
+    badgeColor: 'bg-indigo-500',
+    emoji: '🚓💰',
+    basePlays: 8760,
+    liveBase: 285,
+    desc: '감옥을 탈출해 도주 차량(C)에 탑승하고, 노란 은행을 털어 경찰 사이렌을 따돌리며 초록 헬기장으로 도주하세요!',
+    controls: '이동/운전: 방향키/WASD · 터보: Z(B) · 차량 탑승/하차: C(Y)',
+    labels: { A: '액션', B: '터보', X: '경적', Y: '차량탑승' },
+    theme: ['#1e1b4b', '#4338ca'],
+    create: (mount, W, H) => new JailbreakEscape3D(mount, W, H)
+  },
+  {
+    id: 'elemental_brawl',
+    engine: '2d',
+    title: '엘리멘탈 배틀 아레나',
+    author: 'ROPOKI BRAWL',
+    category: 'brawler',
+    genreLabel: '⚡ 초능력/패링 격투',
+    badge: 'ACTION',
+    badgeColor: 'bg-orange-500',
+    emoji: '🔥⚡',
+    basePlays: 8140,
+    liveBase: 254,
+    desc: '화염구, 번개 돌진, 중력 충격파를 조합해 라이벌 초능력자들을 용암 아레나 밖으로 링아웃시키세요!',
+    controls: '이동: 방향키/WASD · 화염구: Space(A) · 번개돌진: Z(B) · 중력충격파: X(X)',
+    labels: { A: '화염구', B: '번개돌진', X: '중력파', Y: '방어' },
+    theme: ['#7c2d12', '#ea580c'],
+    create: (mount, W, H) => new ElementalBrawlArena(W, H)
+  },
+  {
+    id: 'blade_ball_parry',
+    engine: '2d',
+    title: '블레이드 볼: 사이버 패링',
+    author: 'ROPOKI CYBER',
+    category: 'brawler',
+    genreLabel: '⚡ 초능력/패링 격투',
+    badge: 'HOT',
+    badgeColor: 'bg-cyan-500',
+    emoji: '🔮⚔️',
+    basePlays: 9120,
+    liveBase: 304,
+    desc: '점점 빨라지며 추적하는 유도 에너지 볼을 정확한 타이밍에 패링(Space)해 상대를 탈락시키세요!',
+    controls: '이동: 방향키/WASD · 타이밍 패링: Space(A) · 순간이동 스텝: Z(B)',
+    labels: { A: '패링', B: '스텝', X: '집중', Y: '회피' },
+    theme: ['#083344', '#06b6d4'],
+    create: (mount, W, H) => new BladeBallCyberParry(W, H)
+  },
+  {
+    id: 'weapon_tycoon',
+    engine: '2d',
+    title: '무기 공장 타이쿤',
+    author: 'ROPOKI TYCOON',
+    category: 'tycoon',
+    genreLabel: '🏭 타이쿤/디펜스',
+    badge: 'TYCOON',
+    badgeColor: 'bg-amber-500',
+    emoji: '🏭🔫',
+    basePlays: 8390,
+    liveBase: 268,
+    desc: '업그레이드 발판을 밟아 드로퍼와 자동 포탑을 증설하고 플라즈마 소총으로 침입자 부대를 막아내세요!',
+    controls: '이동(발판 강화): 방향키/WASD · 플라즈마포 발사: Space(A)',
+    labels: { A: '사격', B: '수금', X: '강화', Y: '지원' },
+    theme: ['#713f12', '#d97706'],
+    create: (mount, W, H) => new WeaponFactoryTycoon(W, H)
+  }
+);
+
+/**
+ * ============================================================================
+ * 7. 포털 상태, 상점, 업로드, 랭킹 및 키보드 네비게이션
+ * ============================================================================
+ */
+let currentCat = 'all';
+let searchTerm = '';
+let focusIdx = 0;
+let visibleGames = [];
+let activeGameMeta = null;
+let activeInstance = null;
+let animId = null;
+let prevTime = 0;
+
+const AVATARS = [
+  { id: 'astro', icon: '🧑‍🚀', name: '우주비행사', price: 0 },
+  { id: 'ninja', icon: '🥷', name: '사이버 닌자', price: 300 },
+  { id: 'king', icon: '🤴', name: '황금 제왕', price: 600 },
+  { id: 'dragon', icon: '🐉', name: '화염 드래곤', price: 1000 },
+  { id: 'robot', icon: '🤖', name: '메카 타이탄', price: 1500 },
+  { id: 'alien', icon: '👽', name: '은하계 외계인', price: 2200 }
+];
+
+function getCoins() { return parseInt(localStorage.getItem('ropoki_coins') || '1000', 10); }
+function addCoins(n) {
+  localStorage.setItem('ropoki_coins', String(getCoins() + Math.max(0, Math.floor(n))));
+  refreshWalletUI();
+}
+function refreshWalletUI() {
+  const c = getCoins();
+  document.getElementById('headerCoins').textContent = `${c.toLocaleString()} C`;
+  document.getElementById('shopCoins').textContent = `${c.toLocaleString()} C`;
+  const eq = localStorage.getItem('ropoki_eq') || 'astro';
+  const av = AVATARS.find(a => a.id === eq) || AVATARS[0];
+  document.getElementById('headerAvatar').textContent = av.icon;
+}
+
+function getUploadedGames() {
+  try { return JSON.parse(localStorage.getItem('ropoki_uploads') || '[]'); }
+  catch { return []; }
+}
+function getAllCatalog() {
+  const uploads = getUploadedGames().map(u => ({
+    ...u,
+    isUploaded: true,
+    genreLabel: '🚀 유저 업로드',
+    badge: 'USER',
+    badgeColor: 'bg-teal-500',
+    emoji: '🚀🎮',
+    basePlays: 25,
+    liveBase: 4,
+    theme: ['#0f172a', '#0284c7']
+  }));
+  return [...window.ROPOKI_GAMES, ...uploads];
+}
+
+function getPlays(g) { return (g.basePlays || 20) + parseInt(localStorage.getItem(`rp_play_${g.id}`) || '0', 10); }
+function incPlays(id) {
+  const v = parseInt(localStorage.getItem(`rp_play_${id}`) || '0', 10);
+  localStorage.setItem(`rp_play_${id}`, String(v + 1));
+}
+function getLive(g) {
+  const extra = parseInt(localStorage.getItem(`rp_play_${g.id}`) || '0', 10);
+  return Math.max(1, (g.liveBase || 5) + extra * 2 + Math.floor(Math.sin(Date.now() / 4000 + g.id.length) * 5));
+}
+function getBest(id) { return parseInt(localStorage.getItem(`rp_best_${id}`) || '0', 10); }
+function setBest(id, sc) {
+  const b = getBest(id);
+  if (sc > b) { localStorage.setItem(`rp_best_${id}`, String(sc)); return sc; }
+  return b;
+}
+
+function renderThumbSVG(g) {
+  const [c1, c2] = g.theme || ['#0f172a', '#0284c7'];
+  return `
+    <svg viewBox="0 0 200 115" class="w-full h-full object-cover">
+      <defs>
+        <linearGradient id="g_${g.id}" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/>
+        </linearGradient>
+      </defs>
+      <rect width="200" height="115" fill="url(#g_${g.id})"/>
+      <circle cx="100" cy="57" r="36" fill="rgba(255,255,255,0.14)"/>
+      <text x="100" y="69" font-size="34" text-anchor="middle">${g.emoji || '🎮'}</text>
+    </svg>`;
+}
+
+function renderPortal() {
+  refreshWalletUI();
+  const all = getAllCatalog();
+  const ranked = [...all].sort((a, b) => getPlays(b) - getPlays(a));
+
+  document.getElementById('rankingSidebar').innerHTML = ranked.slice(0, 6).map((g, i) => {
+    const medal = i === 0 ? '👑' : (i === 1 ? '🥈' : (i === 2 ? '🥉' : `${i + 1}`));
+    return `
+      <div onclick="launchGame('${g.id}')" class="flex items-center justify-between p-2.5 rounded-2xl border ${i === 0 ? 'bg-amber-50 border-amber-300' : 'bg-slate-50 border-slate-100'} hover:bg-sky-50 cursor-pointer transition">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-6 h-6 rounded-lg bg-white shadow-sm flex items-center justify-center font-game text-xs shrink-0">${medal}</span>
+          <div class="min-w-0">
+            <div class="font-game text-sm text-slate-800 truncate">${g.title}</div>
+            <div class="text-[11px] text-slate-500 font-bold">누적 접속 ${getPlays(g).toLocaleString()}회</div>
+          </div>
+        </div>
+        <span class="text-[11px] font-black text-emerald-600 bg-emerald-100 px-2 py-0.5 rounded-lg shrink-0">● ${getLive(g)}명</span>
+      </div>`;
+  }).join('');
+
+  visibleGames = all.filter(g => {
+    const okCat = currentCat === 'all' || g.category === currentCat;
+    const q = searchTerm.trim().toLowerCase();
+    const okQ = !q || g.title.toLowerCase().includes(q) || g.desc.toLowerCase().includes(q);
+    return okCat && okQ;
+  });
+
+  if (focusIdx >= visibleGames.length) focusIdx = Math.max(0, visibleGames.length - 1);
+  document.getElementById('gameCountBadge').textContent = `${visibleGames.length}개 게임`;
+
+  const grid = document.getElementById('gameGrid');
+  if (visibleGames.length === 0) {
+    grid.innerHTML = `<div class="col-span-full bg-white rounded-3xl p-10 text-center font-game text-xl text-slate-600">검색된 게임이 없습니다.</div>`;
+    return;
+  }
+
+  grid.innerHTML = visibleGames.map((g, idx) => {
+    const rankNum = ranked.findIndex(x => x.id === g.id) + 1;
+    const best = getBest(g.id);
+    return `
+      <div onclick="launchGame('${g.id}')"
+        class="game-card ${idx === focusIdx ? 'kb-focus' : ''} bg-white rounded-3xl overflow-hidden shadow-md border-2 border-slate-100 cursor-pointer flex flex-col">
+        <div class="relative aspect-[16/10] w-full bg-slate-900 overflow-hidden">
+          ${renderThumbSVG(g)}
+          <span class="absolute top-2.5 left-2.5 ${g.badgeColor} text-white text-[10px] font-black px-2.5 py-0.5 rounded-full shadow">${g.badge}</span>
+          <span class="absolute top-2.5 right-2.5 bg-slate-950/75 text-amber-300 text-[10px] font-black px-2.5 py-0.5 rounded-full">인기 ${rankNum}위</span>
+          <span class="absolute bottom-2 left-2.5 bg-slate-950/75 text-emerald-300 text-[10px] font-bold px-2 py-0.5 rounded-lg">● ${getLive(g)}명 접속</span>
+        </div>
+        <div class="p-3.5 flex-1 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-1 mb-1">
+              <span class="text-[11px] font-bold text-sky-700 bg-sky-100 px-2 py-0.5 rounded-md">${g.genreLabel}</span>
+              ${best > 0 ? `<span class="text-[11px] font-bold text-amber-600">🏆 ${best}</span>` : ''}
+            </div>
+            <h3 class="font-game text-base sm:text-lg text-slate-800 leading-snug">${g.title}</h3>
+            <p class="text-xs text-slate-500 mt-1 line-clamp-2">${g.desc}</p>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
+            <span class="text-[11px] font-bold text-slate-400">by ${g.author}</span>
+            <span class="bg-sky-500 text-white text-xs font-game px-3 py-1 rounded-full">플레이 ▶</span>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function selectCategory(cat) {
+  currentCat = cat;
+  focusIdx = 0;
+  document.querySelectorAll('.cat-tab').forEach(btn => {
+    btn.className = btn.dataset.cat === cat
+      ? 'cat-tab px-4 py-2 rounded-2xl font-game text-xs sm:text-sm whitespace-nowrap bg-sky-500 text-white shadow-md'
+      : 'cat-tab px-4 py-2 rounded-2xl font-game text-xs sm:text-sm whitespace-nowrap bg-white text-slate-700 border border-slate-200';
+  });
+  renderPortal();
+}
+function resetFilters() {
+  searchTerm = '';
+  document.getElementById('searchInput').value = '';
+  selectCategory('all');
+}
+document.querySelectorAll('.cat-tab').forEach(b => b.addEventListener('click', () => selectCategory(b.dataset.cat)));
+document.getElementById('searchInput').addEventListener('input', e => { searchTerm = e.target.value; focusIdx = 0; renderPortal(); });
+
+/**
+ * ============================================================================
+ * 8. 모달 제어 (업로드, 상점, QR 공유)
+ * ============================================================================
+ */
+function closeModals() {
+  ['uploadModal', 'shopModal', 'shareModal'].forEach(id => document.getElementById(id).classList.add('hidden'));
+}
+function hasOpenModal() {
+  return ['uploadModal', 'shopModal', 'shareModal'].some(id => !document.getElementById(id).classList.contains('hidden'));
+}
+function openModal(id) {
+  closeModals();
+  if (id === 'shopModal') renderShop();
+  if (id === 'shareModal') {
+    const url = window.location.href;
+    document.getElementById('shareUrlBox').textContent = url;
+    document.getElementById('qrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(url)}`;
+  }
+  document.getElementById(id).classList.remove('hidden');
+}
+
+function readHtmlFile(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    document.getElementById('upCode').value = ev.target.result;
+    if (!document.getElementById('upTitle').value) document.getElementById('upTitle').value = f.name.replace(/\.html?$/i, '');
+  };
+  r.readAsText(f);
+}
+function submitUserGame(e) {
+  e.preventDefault();
+  const title = document.getElementById('upTitle').value.trim();
+  const author = document.getElementById('upAuthor').value.trim() || '크리에이터';
+  const desc = document.getElementById('upDesc').value.trim() || '크리에이터가 업로드한 HTML5 게임입니다.';
+  const code = document.getElementById('upCode').value.trim();
+  if (!title || !code) return;
+  const item = { id: 'usr_' + Date.now(), title, author, category: 'community', desc, code, controls: '키보드 또는 터치로 플레이하세요.' };
+  const list = getUploadedGames();
+  list.unshift(item);
+  localStorage.setItem('ropoki_uploads', JSON.stringify(list));
+  closeModals();
+  renderPortal();
+  launchGame(item.id);
+}
+
+function renderShop() {
+  refreshWalletUI();
+  const owned = JSON.parse(localStorage.getItem('ropoki_owned') || '["astro"]');
+  const eq = localStorage.getItem('ropoki_eq') || 'astro';
+  const coins = getCoins();
+
+  document.getElementById('shopGrid').innerHTML = AVATARS.map((av, idx) => {
+    const isOwned = owned.includes(av.id);
+    const isEq = eq === av.id;
+    let actionBtn = '';
+    if (isEq) actionBtn = `<button class="w-full py-1.5 rounded-xl bg-emerald-500 text-white font-game text-xs">✅ 착용중</button>`;
+    else if (isOwned) actionBtn = `<button onclick="equipItem('${av.id}')" class="w-full py-1.5 rounded-xl bg-sky-500 text-white font-game text-xs">[${idx + 1}] 착용하기</button>`;
+    else actionBtn = `<button onclick="buyItem('${av.id}', ${av.price})" class="w-full py-1.5 rounded-xl ${coins >= av.price ? 'bg-amber-400 text-slate-950' : 'bg-slate-200 text-slate-400'} font-game text-xs">[${idx + 1}] ${av.price} C</button>`;
+
+    return `
+      <div class="p-3 rounded-2xl border-2 ${isEq ? 'border-emerald-400 bg-emerald-50/40' : 'border-slate-100 bg-slate-50'} text-center">
+        <div class="text-4xl mb-1">${av.icon}</div>
+        <div class="font-game text-sm text-slate-800 mb-2">${av.name}</div>
+        ${actionBtn}
+      </div>`;
+  }).join('');
+}
+function buyItem(id, price) {
+  if (getCoins() < price) return;
+  localStorage.setItem('ropoki_coins', String(getCoins() - price));
+  const owned = JSON.parse(localStorage.getItem('ropoki_owned') || '["astro"]');
+  if (!owned.includes(id)) owned.push(id);
+  localStorage.setItem('ropoki_owned', JSON.stringify(owned));
+  localStorage.setItem('ropoki_eq', id);
+  SFX.play('win');
+  renderShop();
+}
+function equipItem(id) {
+  localStorage.setItem('ropoki_eq', id);
+  SFX.play('coin');
+  renderShop();
+}
+function copyShareUrl() {
+  const ta = document.createElement('textarea');
+  ta.value = window.location.href;
+  document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+  SFX.play('coin');
+}
+
+/**
+ * ============================================================================
+ * 9. 게임 실행 / 루프 / 종료 관리
+ * ============================================================================
+ */
+const canvas2D = document.getElementById('canvas2D');
+const ctx2D = canvas2D.getContext('2d');
+const threeContainer = document.getElementById('threeContainer');
+
+function resizeViewport() {
+  const wrap = document.getElementById('stageMount');
+  if (!wrap) return;
+  const W = wrap.clientWidth;
+  const H = wrap.clientHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas2D.width = W * dpr;
+  canvas2D.height = H * dpr;
+  ctx2D.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (activeInstance && activeInstance.onResize) activeInstance.onResize(W, H);
+}
+window.addEventListener('resize', resizeViewport);
+
+function setScore(val) {
+  const s = Math.floor(val);
+  document.getElementById('hudScore').textContent = s;
+  if (activeGameMeta) document.getElementById('hudBest').textContent = setBest(activeGameMeta.id, s);
+}
+
+function endGame(isWin, score, msg) {
+  if (!activeInstance || activeInstance.ended) return;
+  activeInstance.ended = true;
+  const s = Math.floor(score);
+  const best = setBest(activeGameMeta.id, s);
+  const reward = Math.max(25, Math.floor(s / 8));
+  addCoins(reward);
+  if (isWin) SFX.play('win');
+
+  document.getElementById('resEmoji').textContent = isWin ? '🏆' : '💥';
+  document.getElementById('resTitle').textContent = isWin ? '미션 클리어!' : '게임 종료!';
+  document.getElementById('resDesc').textContent = msg;
+  document.getElementById('resCoins').textContent = `+${reward} 로포키 코인 적립 완료!`;
+  document.getElementById('resScore').textContent = s;
+  document.getElementById('resBest').textContent = best;
+  document.getElementById('resultOverlay').classList.remove('hidden');
+}
+
+function launchGame(id) {
+  activeGameMeta = getAllCatalog().find(g => g.id === id);
+  if (!activeGameMeta) return;
+  incPlays(id);
+
+  document.getElementById('portalView').classList.add('hidden');
+  document.getElementById('playerView').classList.remove('hidden');
+  document.getElementById('resultOverlay').classList.add('hidden');
+
+  document.getElementById('hudGenre').textContent = activeGameMeta.genreLabel;
+  document.getElementById('hudTitle').textContent = activeGameMeta.title;
+  document.getElementById('hudControls').textContent = activeGameMeta.controls;
+  document.getElementById('hudScore').textContent = '0';
+  document.getElementById('hudBest').textContent = getBest(id);
+
+  const iframe = document.getElementById('sandboxFrame');
+  const vPad = document.getElementById('virtualPad');
+
+  if (activeGameMeta.isUploaded) {
+    canvas2D.classList.add('hidden');
+    threeContainer.classList.add('hidden');
+    vPad.classList.add('hidden');
+    iframe.classList.remove('hidden');
+    iframe.srcdoc = activeGameMeta.code;
+    return;
+  }
+
+  iframe.classList.add('hidden');
+  iframe.srcdoc = '';
+  vPad.classList.remove('hidden');
+
+  const lbl = activeGameMeta.labels || { A: '실행', B: '스킬', X: '특수', Y: '보조' };
+  document.getElementById('lblA').textContent = lbl.A;
+  document.getElementById('lblB').textContent = lbl.B;
+  document.getElementById('lblX').textContent = lbl.X;
+  document.getElementById('lblY').textContent = lbl.Y;
+
+  restartGame();
+}
+
+function restartGame() {
+  if (!activeGameMeta) return;
+  if (activeGameMeta.isUploaded) { document.getElementById('sandboxFrame').srcdoc = activeGameMeta.code; return; }
+  if (activeInstance && activeInstance.dispose) activeInstance.dispose();
+  threeContainer.innerHTML = '';
+  document.getElementById('resultOverlay').classList.add('hidden');
+  flushJustPressed();
+  FX.clear();
+
+  const is3D = activeGameMeta.engine === 'three' && typeof THREE !== 'undefined';
+  canvas2D.classList.toggle('hidden', is3D);
+  threeContainer.classList.toggle('hidden', !is3D);
+
+  resizeViewport();
+  const wrap = document.getElementById('stageMount');
+  const W = wrap.clientWidth;
+  const H = wrap.clientHeight;
+
+  activeInstance = activeGameMeta.create(threeContainer, W, H);
+  setScore(0);
+
+  if (animId) cancelAnimationFrame(animId);
+  prevTime = performance.now();
+  animId = requestAnimationFrame(tick);
+}
+
+function exitGame() {
+  if (animId) cancelAnimationFrame(animId);
+  animId = null;
+  if (activeInstance && activeInstance.dispose) activeInstance.dispose();
+  activeInstance = null;
+  threeContainer.innerHTML = '';
+  document.getElementById('sandboxFrame').srcdoc = '';
+  document.getElementById('playerView').classList.add('hidden');
+  document.getElementById('portalView').classList.remove('hidden');
+  renderPortal();
+}
+
+function tick(now) {
+  if (!activeInstance) return;
+  const dt = Math.min(0.05, (now - prevTime) / 1000);
+  prevTime = now;
+  const wrap = document.getElementById('stageMount');
+  const W = wrap.clientWidth;
+  const H = wrap.clientHeight;
+
+  if (!activeInstance.ended) activeInstance.update(dt, W, H);
+  FX.update(dt);
+
+  if (activeInstance.draw) {
+    ctx2D.save();
+    if (FX.shakeT > 0) {
+      ctx2D.translate((Math.random() - 0.5) * FX.shakeMag, (Math.random() - 0.5) * FX.shakeMag);
+    }
+    activeInstance.draw(ctx2D, W, H);
+    FX.draw(ctx2D);
+    ctx2D.restore();
+  }
+
+  flushJustPressed();
+  animId = requestAnimationFrame(tick);
+}
+
+/**
+ * ============================================================================
+ * 10. 전역 키보드 리스너 (포털 카드 탐색 + 모달 단축키 + 인게임 조작)
+ * ============================================================================
+ */
+window.addEventListener('keydown', e => {
+  if (hasOpenModal()) {
+    if (e.key === 'Escape') { e.preventDefault(); closeModals(); return; }
+    if (!document.getElementById('shopModal').classList.contains('hidden')) {
+      const idx = parseInt(e.key, 10) - 1;
+      if (idx >= 0 && idx < AVATARS.length) {
+        const av = AVATARS[idx];
+        const owned = JSON.parse(localStorage.getItem('ropoki_owned') || '["astro"]');
+        owned.includes(av.id) ? equipItem(av.id) : buyItem(av.id, av.price);
+      }
+    }
+    return;
+  }
+
+  const inGame = !document.getElementById('playerView').classList.contains('hidden');
+  const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
+
+  if (!inGame) {
+    if (typing) { if (e.key === 'Escape') document.activeElement.blur(); return; }
+    if (e.key === '/') { e.preventDefault(); document.getElementById('searchInput').focus(); return; }
+    if (e.key === 'u' || e.key === 'U') { e.preventDefault(); openModal('uploadModal'); return; }
+    if (e.key === 's' || e.key === 'S') { e.preventDefault(); openModal('shopModal'); return; }
+    if (e.key === 'q' || e.key === 'Q') { e.preventDefault(); openModal('shareModal'); return; }
+
+    const catShortcuts = { '1': 'all', '2': '3d-action', '3': '3d-survival', '4': 'brawler', '5': 'tycoon', '6': 'community' };
+    if (catShortcuts[e.key]) { e.preventDefault(); selectCategory(catShortcuts[e.key]); return; }
+
+    const cols = window.innerWidth >= 1280 ? 3 : (window.innerWidth >= 640 ? 2 : 1);
+    if (['ArrowRight', 'd', 'D'].includes(e.key)) {
+      e.preventDefault(); focusIdx = (focusIdx + 1) % Math.max(1, visibleGames.length); renderPortal();
+    } else if (['ArrowLeft', 'a', 'A'].includes(e.key)) {
+      e.preventDefault(); focusIdx = (focusIdx - 1 + visibleGames.length) % Math.max(1, visibleGames.length); renderPortal();
+    } else if (['ArrowDown'].includes(e.key)) {
+      e.preventDefault(); focusIdx = Math.min(visibleGames.length - 1, focusIdx + cols); renderPortal();
+    } else if (['ArrowUp', 'w', 'W'].includes(e.key)) {
+      e.preventDefault(); focusIdx = Math.max(0, focusIdx - cols); renderPortal();
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault(); if (visibleGames[focusIdx]) launchGame(visibleGames[focusIdx].id);
+    }
+    return;
+  }
+
+  const resOpen = !document.getElementById('resultOverlay').classList.contains('hidden');
+  if (resOpen) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); restartGame(); }
+    else if (e.key === 'Escape') { e.preventDefault(); exitGame(); }
+    return;
+  }
+
+  if (e.key === 'Escape') { e.preventDefault(); exitGame(); return; }
+  if (e.key === 'r' || e.key === 'R') { e.preventDefault(); restartGame(); return; }
+
+  const map = {
+    ArrowUp: 'up', w: 'up', W: 'up',
+    ArrowDown: 'down', s: 'down', S: 'down',
+    ArrowLeft: 'left', a: 'left', A: 'left',
+    ArrowRight: 'right', d: 'right', D: 'right',
+    ' ': 'btnA', Enter: 'btnA',
+    z: 'btnB', Z: 'btnB',
+    x: 'btnX', X: 'btnX',
+    c: 'btnY', C: 'btnY'
+  };
+  if (map[e.key]) { e.preventDefault(); pressVKey(map[e.key], true); }
+});
+
+window.addEventListener('keyup', e => {
+  const map = {
+    ArrowUp: 'up', w: 'up', W: 'up',
+    ArrowDown: 'down', s: 'down', S: 'down',
+    ArrowLeft: 'left', a: 'left', A: 'left',
+    ArrowRight: 'right', d: 'right', D: 'right',
+    ' ': 'btnA', Enter: 'btnA',
+    z: 'btnB', Z: 'btnB',
+    x: 'btnX', X: 'btnX',
+    c: 'btnY', C: 'btnY'
+  };
+  if (map[e.key]) pressVKey(map[e.key], false);
+});
+
+// 초기 렌더링 & 실시간 접속자 수 갱신
+renderPortal();
+setInterval(() => {
+  if (!document.getElementById('portalView').classList.contains('hidden') && !hasOpenModal()) renderPortal();
+}, 5000);
+</script>
+</body>
+</html>
